@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axis-allies-advisor.local/schemas/state.schema.json",
+  "title": "Axis & Allies Tactical Advisor GameState",
+  "type": "object",
+  "required": ["version", "rulesetId", "round", "activeNation", "phase", "nations", "zones", "history"],
+  "properties": {
+    "version": { "type": "string", "const": "1.0.0" },
+    "rulesetId": { "type": "string", "enum": ["1942", "anniversary"] },
+    "round": { "type": "integer", "minimum": 1 },
+    "activeNation": {
+      "type": "string",
+      "enum": ["ussr", "germany", "uk", "japan", "usa", "italy"]
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "purchase_units",
+        "combat_move",
+        "conduct_combat",
+        "non_combat_move",
+        "mobilize_new_units",
+        "collect_income"
+      ]
+    },
+    "nations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "side", "ipcTreasury", "mobilizationQueue"],
+        "properties": {
+          "id": { "type": "string" },
+          "side": { "type": "string", "enum": ["axis", "allies"] },
+          "ipcTreasury": { "type": "integer", "minimum": 0 },
+          "mobilizationQueue": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "zones": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "name", "kind", "ipc", "units"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string", "enum": ["land", "sea"] },
+          "ipc": { "type": "integer", "minimum": 0 },
+          "owner": { "type": ["string", "null"] },
+          "isCapital": { "type": "boolean" },
+          "isVictoryCity": { "type": "boolean" },
+          "hasIndustrialComplex": { "type": "boolean" },
+          "units": {
+            "type": "object",
+            "description": "Map of NationId -> UnitType -> Count",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "timestamp", "round", "nation", "phase", "kind", "summary", "payload"],
+        "properties": {
+          "id": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "round": { "type": "integer", "minimum": 1 },
+          "nation": { "type": "string" },
+          "phase": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["purchase", "move", "combat_result", "mobilize", "income", "zone_edit", "photo_import"]
+          },
+          "summary": { "type": "string" },
+          "payload": { "type": "object" }
+        }
+      }
+    }
+  }
+}

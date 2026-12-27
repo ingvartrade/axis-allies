@@ -1,0 +1,221 @@
+import React, { useState } from 'react';
+import { Camera, Lock, Play, RotateCcw, Shield, Users } from 'lucide-react';
+import { getTurnOrder, NATION_META } from '../data/rulesets';
+import { GameState, NationId, RulesetId } from '../types/game';
+
+interface Props {
+  savedState: GameState;
+  hasSavedProgress: boolean;
+  onStartNew: (opts: {
+    rulesetId: RulesetId;
+    playerNation: NationId;
+    assistAllies: boolean;
+    guidedStepMode: boolean;
+    autoPhotoPrompt: boolean;
+  }) => void;
+  onResumeSaved: () => void;
+}
+
+export const SetupScreen: React.FC<Props> = ({
+  savedState,
+  hasSavedProgress,
+  onStartNew,
+  onResumeSaved,
+}) => {
+  const [rulesetId, setRulesetId] = useState<RulesetId>(savedState.rulesetId);
+  const [playerNation, setPlayerNation] = useState<NationId>(savedState.config?.playerNation ?? 'ussr');
+  const [assistAllies, setAssistAllies] = useState<boolean>(true);
+  const [guidedStepMode, setGuidedStepMode] = useState<boolean>(true);
+  const [autoPhotoPrompt, setAutoPhotoPrompt] = useState<boolean>(true);
+
+  const nations = getTurnOrder(rulesetId);
+
+  return (
+    <div className="app-shell" style={{ paddingBottom: 24 }}>
+      <header className="top-bar">
+        <div className="top-row">
+          <div className="top-title">
+            <h1>Axis &amp; Allies Tactical Advisor</h1>
+            <div className="top-sub">Штабной помощник · Cartographic Staff</div>
+          </div>
+          <span className="badge good">v1.0</span>
+        </div>
+      </header>
+
+      <main className="main-content">
+        {/* Crash Recovery / Resume Card */}
+        {hasSavedProgress && (
+          <div className="card emphasized">
+            <div className="row-between" style={{ marginBottom: 8 }}>
+              <div>
+                <span className="card-title text-good">Автосохранение найдено</span>
+                <h2 className="headline" style={{ margin: '2px 0 0', fontSize: 18 }}>
+                  {NATION_META[savedState.activeNation].name} · Раунд {savedState.round}
+                </h2>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Записано кадров: {savedState.recording?.length ?? 0} · Дельт: {savedState.history.length}
+                </div>
+              </div>
+              <span className="badge warn">{savedState.rulesetId === '1942' ? '1942' : 'Anniv'}</span>
+            </div>
+            <button className="btn primary block" onClick={onResumeSaved}>
+              <RotateCcw size={15} /> Продолжить сохранённую партию
+            </button>
+          </div>
+        )}
+
+        {/* Step 1: Edition */}
+        <div className="card">
+          <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
+            1. Выберите карту и редакцию
+          </span>
+          <div className="segmented cols-3">
+            <button
+              className={`seg-btn ${rulesetId === '1941' ? 'active' : ''}`}
+              onClick={() => {
+                setRulesetId('1941');
+                if (playerNation === 'italy') setPlayerNation('germany');
+              }}
+            >
+              1941 (120 зон)
+            </button>
+            <button
+              className={`seg-btn ${rulesetId === '1942' ? 'active' : ''}`}
+              onClick={() => {
+                setRulesetId('1942');
+                if (playerNation === 'italy') setPlayerNation('germany');
+              }}
+            >
+              1942 (161 зона)
+            </button>
+            <button
+              className={`seg-btn ${rulesetId === 'anniversary' ? 'active' : ''}`}
+              onClick={() => setRulesetId('anniversary')}
+            >
+              Anniv (6 стран)
+            </button>
+          </div>
+        </div>
+
+        {/* Step 2: Choose Team / Nation */}
+        <div className="card">
+          <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
+            2. За кого вы играете?
+          </span>
+          <div className="grid-2">
+            {nations.map((n) => {
+              const meta = NATION_META[n];
+              const selected = playerNation === n;
+              return (
+                <button
+                  key={n}
+                  onClick={() => setPlayerNation(n)}
+                  className="btn"
+                  style={{
+                    justifyContent: 'flex-start',
+                    background: selected ? 'var(--primary)' : 'var(--surface-low)',
+                    color: selected ? '#fff' : 'var(--text)',
+                    borderColor: selected ? 'var(--primary)' : 'var(--border)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: 2,
+                      background: meta.color,
+                      border: '1px solid rgba(255,255,255,0.6)',
+                    }}
+                  />
+                  <span>{meta.name}</span>
+                  <span style={{ marginLeft: 'auto', fontSize: 10, opacity: 0.8 }}>
+                    {meta.side === 'allies' ? 'Allies' : 'Axis'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step 3: Tactical Assistant Options */}
+        <div className="card col" style={{ gap: 10 }}>
+          <span className="card-title">3. Режим ведения партии</span>
+
+          <label className="row-between" style={{ cursor: 'pointer' }}>
+            <div className="row" style={{ gap: 8 }}>
+              <Users size={16} className="text-good" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>Подсказывать союзникам</div>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  Советник помогает и вашим союзникам по блоку ({NATION_META[playerNation].side === 'allies' ? 'Allies' : 'Axis'})
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={assistAllies}
+              onChange={(e) => setAssistAllies(e.target.checked)}
+              style={{ width: 20, height: 20 }}
+            />
+          </label>
+
+          <label className="row-between divider" style={{ cursor: 'pointer' }}>
+            <div className="row" style={{ gap: 8 }}>
+              <Lock size={16} className="text-good" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>Строго по шагам (Guided Mode)</div>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  Нельзя случайно перескочить фазу — чёткий порядок 1 → 6
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={guidedStepMode}
+              onChange={(e) => setGuidedStepMode(e.target.checked)}
+              style={{ width: 20, height: 20 }}
+            />
+          </label>
+
+          <label className="row-between divider" style={{ cursor: 'pointer' }}>
+            <div className="row" style={{ gap: 8 }}>
+              <Camera size={16} className="text-good" />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>Фото-сверка в конце раунда</div>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  Предлагать снимок доски после завершения раунда для контроля расстановки
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={autoPhotoPrompt}
+              onChange={(e) => setAutoPhotoPrompt(e.target.checked)}
+              style={{ width: 20, height: 20 }}
+            />
+          </label>
+        </div>
+
+        <button
+          className="btn primary block"
+          style={{ minHeight: 50, fontSize: 15 }}
+          onClick={() =>
+            onStartNew({
+              rulesetId,
+              playerNation,
+              assistAllies,
+              guidedStepMode,
+              autoPhotoPrompt,
+            })
+          }
+        >
+          <Play size={17} /> Начать новую партию ({NATION_META[playerNation].short})
+        </button>
+
+        <div className="muted" style={{ fontSize: 11, textAlign: 'center' }}>
+          <Shield size={12} style={{ verticalAlign: -2 }} /> Все ходы автоматически записываются — при закрытии браузера партию можно восстановить с любого кадра.
+        </div>
+      </main>
+    </div>
+  );
+};
