@@ -38,12 +38,14 @@ function loadSavedState(): GameState {
       if (parsed && parsed.version === '1.0.0' && parsed.zones && parsed.nations) {
         return {
           ...parsed,
-          config: parsed.config ?? {
+          config: {
             started: false,
+            language: 'en',
             playerNation: 'ussr',
             assistAllies: true,
             guidedStepMode: true,
             autoPhotoPrompt: true,
+            ...(parsed.config as Partial<GameConfig> | undefined),
           },
           recording: parsed.recording ?? [],
         };
@@ -114,6 +116,7 @@ export function useGameStore() {
   const startNewGame = useCallback(
     (opts: {
       rulesetId: RulesetId;
+      language: 'en' | 'ru';
       playerNation: NationId;
       assistAllies: boolean;
       guidedStepMode: boolean;
@@ -122,12 +125,13 @@ export function useGameStore() {
       const fresh = createInitialGameState(opts.rulesetId);
       fresh.config = {
         started: true,
+        language: opts.language,
         playerNation: opts.playerNation,
         assistAllies: opts.assistAllies,
         guidedStepMode: opts.guidedStepMode,
         autoPhotoPrompt: opts.autoPhotoPrompt,
       };
-      fresh.recording = [makeKeyframe(fresh, `Старт партии (${opts.rulesetId})`)];
+      fresh.recording = [makeKeyframe(fresh, `Match start (${opts.rulesetId})`)];
       setUndoStack([]);
       setRoundJustCompleted(null);
       setState(fresh);
@@ -518,12 +522,14 @@ export function useGameStore() {
         }
         commit(() => ({
           ...parsed,
-          config: parsed.config ?? {
+          config: {
             started: true,
+            language: 'en',
             playerNation: parsed.activeNation,
             assistAllies: true,
             guidedStepMode: true,
             autoPhotoPrompt: true,
+            ...(parsed.config as Partial<GameConfig> | undefined),
           },
           recording: parsed.recording ?? [],
         }), 'Импорт JSON');

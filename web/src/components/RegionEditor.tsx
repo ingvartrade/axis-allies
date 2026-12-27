@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Crosshair, MapPin, Search, Waves } from 'lucide-react';
 import { ALL_UNIT_TYPES, getTurnOrder, getUnitCatalog, NATION_META } from '../data/rulesets';
+import { nationName, t, unitName } from '../i18n';
 import { GameState, NationId, UnitType } from '../types/game';
 import { UnitIcon } from './UnitIcon';
 
@@ -19,6 +20,7 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
 
   const catalog = useMemo(() => getUnitCatalog(state.rulesetId), [state.rulesetId]);
   const nations = useMemo(() => getTurnOrder(state.rulesetId), [state.rulesetId]);
+  const lang = state.config?.language ?? 'en';
 
   const filteredZones = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,20 +53,20 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
           <Search size={18} className="muted" />
           <input
             className="input"
-            placeholder="Быстрый поиск территории или морской зоны..."
+            placeholder={t(lang, 'searchZonePlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <div className="chip-row" style={{ marginBottom: 8 }}>
           <button className={`chip ${filterKind === 'all' ? 'active' : ''}`} onClick={() => setFilterKind('all')}>
-            Все ({Object.keys(state.zones).length})
+            {t(lang, 'all')} ({Object.keys(state.zones).length})
           </button>
           <button className={`chip ${filterKind === 'land' ? 'active' : ''}`} onClick={() => setFilterKind('land')}>
-            <MapPin size={13} /> Суша
+            <MapPin size={13} /> {t(lang, 'land')}
           </button>
           <button className={`chip ${filterKind === 'sea' ? 'active' : ''}`} onClick={() => setFilterKind('sea')}>
-            <Waves size={13} /> Море
+            <Waves size={13} /> {t(lang, 'sea')}
           </button>
         </div>
 
@@ -92,13 +94,13 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
             </div>
           </div>
           <button className="btn sm primary" onClick={() => onSendToCombat(zone.id)}>
-            <Crosshair size={14} /> В бой
+            <Crosshair size={14} /> {t(lang, 'inCombat')}
           </button>
         </div>
 
         {zone.kind === 'land' && (
           <div className="row-between" style={{ marginBottom: 10 }}>
-            <span className="muted" style={{ fontSize: 13 }}>Владелец:</span>
+            <span className="muted" style={{ fontSize: 13 }}>{t(lang, 'owner')}:</span>
             <select
               className="select"
               style={{ width: 'auto', minHeight: 38 }}
@@ -108,7 +110,7 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
               <option value="">Neutral</option>
               {nations.map((n) => (
                 <option key={n} value={n}>
-                  {NATION_META[n].name}
+                  {nationName(lang, n)}
                 </option>
               ))}
             </select>
@@ -116,7 +118,7 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
         )}
 
         <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
-          Редактировать войска нации:
+          {t(lang, 'editNationUnits')}
         </div>
         <div className="chip-row" style={{ marginBottom: 8 }}>
           {nations.map((n) => {
@@ -142,7 +144,7 @@ export const RegionEditor: React.FC<Props> = ({ state, onAdjustUnit, onSetOwner,
               <div className="row" style={{ minWidth: 0 }}>
                 <UnitIcon type={ut} size={22} color={NATION_META[editNation].color} />
                 <div className="unit-label">
-                  <span className="unit-name">{st.label}</span>
+                  <span className="unit-name">{unitName(lang, ut)}</span>
                   <span className="unit-sub">A:{st.attack} D:{st.defense} M:{st.movement} • {st.cost} IPC</span>
                 </div>
               </div>

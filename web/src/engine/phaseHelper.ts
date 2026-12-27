@@ -52,8 +52,15 @@ export function getSuggestedPurchase(state: GameState): SuggestedPurchase {
 
   const isNaval = nation === 'uk' || nation === 'usa' || nation === 'japan';
 
+  const isRu = state.config?.language === 'ru';
+
   if (treasury < cat.infantry.cost) {
-    return { style: 'Копить IPC', units: {}, cost: 0, reason: 'Недостаточно IPC даже на 1 пехоту — сохраните казну.' };
+    return {
+      style: isRu ? 'Копить IPC' : 'Save IPC',
+      units: {},
+      cost: 0,
+      reason: isRu ? 'Недостаточно IPC даже на 1 пехоту — сохраните казну.' : 'Not enough IPC for 1 infantry — save treasury.',
+    };
   }
 
   if (isNaval && rem >= cat.destroyer.cost + cat.transport.cost) {
@@ -66,10 +73,12 @@ export function getSuggestedPurchase(state: GameState): SuggestedPurchase {
       rem -= inf * cat.infantry.cost;
     }
     return {
-      style: 'Морской десант и прикрытие',
+      style: isRu ? 'Морской десант и прикрытие' : 'Naval Projection & Escort',
       units,
       cost: treasury - rem,
-      reason: `Для морской державы (${NATION_META[nation].short}) транспорт + эсминец дают проекцию силы и защиту флота.`,
+      reason: isRu
+        ? `Для морской державы (${NATION_META[nation].short}) транспорт + эсминец дают проекцию силы и защиту флота.`
+        : `For naval power (${NATION_META[nation].short}), Transport + Destroyer enable amphibious reach and fleet screening.`,
     };
   }
 
@@ -96,10 +105,12 @@ export function getSuggestedPurchase(state: GameState): SuggestedPurchase {
   }
 
   return {
-    style: 'Сбалансированный ударный кулак',
+    style: isRu ? 'Сбалансированный ударный кулак' : 'Balanced Combined Arms',
     units,
     cost: treasury - rem,
-    reason: `Оптимальное соотношение живучести (пехота) и ударной мощи на ${treasury} IPC.`,
+    reason: isRu
+      ? `Оптимальное соотношение живучести (пехота) и ударной мощи на ${treasury} IPC.`
+      : `Optimal mix of infantry fodder and offensive punch for ${treasury} IPC.`,
   };
 }
 
@@ -170,7 +181,10 @@ export function getSuggestedCombatMoves(state: GameState): SuggestedCombatMove[]
           defenders,
           winProb: sim.attackerWinProb,
           ipcSwing: sim.expectedIpcSwing,
-          reason: `Шанс захвата ${Math.round(sim.attackerWinProb * 100)}%, размен ${sim.expectedIpcSwing >= 0 ? '+' : ''}${sim.expectedIpcSwing.toFixed(1)} IPC.`,
+          reason:
+            state.config?.language === 'ru'
+              ? `Шанс захвата ${Math.round(sim.attackerWinProb * 100)}%, размен ${sim.expectedIpcSwing >= 0 ? '+' : ''}${sim.expectedIpcSwing.toFixed(1)} IPC.`
+              : `Capture odds ${Math.round(sim.attackerWinProb * 100)}%, expected swing ${sim.expectedIpcSwing >= 0 ? '+' : ''}${sim.expectedIpcSwing.toFixed(1)} IPC.`,
         });
         break;
       }
@@ -261,7 +275,10 @@ export function getSuggestedNonCombatMoves(state: GameState): SuggestedNonCombat
         fromZoneId: z.id,
         toZoneId: dest.id,
         units: { infantry: Math.max(1, inf - 1) },
-        reason: `Подтянуть резерв из тыла (${z.name}) на усиление ${dest.name}.`,
+        reason:
+          state.config?.language === 'ru'
+            ? `Подтянуть резерв из тыла (${z.name}) на усиление ${dest.name}.`
+            : `Pull rear reserves from ${z.name} forward to reinforce ${dest.name}.`,
       });
     }
   }
@@ -279,10 +296,15 @@ export function getRecommendedMobilizeZone(state: GameState): { zoneId: string; 
   // Prefer capital factory or highest-IPC factory
   factories.sort((a, b) => (b.isCapital ? 1 : 0) - (a.isCapital ? 1 : 0) || b.ipc - a.ipc);
   const best = factories[0];
+  const isRu = state.config?.language === 'ru';
   return {
     zoneId: best.id,
     reason: best.isCapital
-      ? `Столичный завод ${best.name} (лимит ${best.ipc} юн.) — максимальная защита центра и гибкость.`
-      : `Крупнейший завод ${best.name} (лимит ${best.ipc} юн.) ближе к фронту.`,
+      ? isRu
+        ? `Столичный завод ${best.name} (лимит ${best.ipc} юн.) — максимальная защита центра.`
+        : `Capital Industrial Complex ${best.name} (cap ${best.ipc}) — strongest central defense & flexibility.`
+      : isRu
+        ? `Крупнейший завод ${best.name} (лимит ${best.ipc} юн.) ближе к фронту.`
+        : `Frontline Industrial Complex ${best.name} (cap ${best.ipc}) closest to active theater.`,
   };
 }

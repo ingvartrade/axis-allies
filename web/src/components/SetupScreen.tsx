@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Camera, Lock, Play, RotateCcw, Shield, Users } from 'lucide-react';
 import { getTurnOrder, NATION_META } from '../data/rulesets';
+import { Language, nationName, t } from '../i18n';
 import { GameState, NationId, RulesetId } from '../types/game';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   hasSavedProgress: boolean;
   onStartNew: (opts: {
     rulesetId: RulesetId;
+    language: Language;
     playerNation: NationId;
     assistAllies: boolean;
     guidedStepMode: boolean;
@@ -22,6 +24,7 @@ export const SetupScreen: React.FC<Props> = ({
   onStartNew,
   onResumeSaved,
 }) => {
+  const [lang, setLang] = useState<Language>(savedState.config?.language ?? 'en');
   const [rulesetId, setRulesetId] = useState<RulesetId>(savedState.rulesetId);
   const [playerNation, setPlayerNation] = useState<NationId>(savedState.config?.playerNation ?? 'ussr');
   const [assistAllies, setAssistAllies] = useState<boolean>(true);
@@ -36,38 +39,53 @@ export const SetupScreen: React.FC<Props> = ({
         <div className="top-row">
           <div className="top-title">
             <h1>Axis &amp; Allies Tactical Advisor</h1>
-            <div className="top-sub">Штабной помощник · Cartographic Staff</div>
+            <div className="top-sub">{t(lang, 'appSub')}</div>
           </div>
-          <span className="badge good">v1.0</span>
+          <div className="row" style={{ gap: 4 }}>
+            <button
+              className={`btn sm ${lang === 'en' ? 'primary' : ''}`}
+              style={{ minHeight: 32, padding: '0 8px' }}
+              onClick={() => setLang('en')}
+              title="English"
+            >
+              EN
+            </button>
+            <button
+              className={`btn sm ${lang === 'ru' ? 'primary' : ''}`}
+              style={{ minHeight: 32, padding: '0 8px' }}
+              onClick={() => setLang('ru')}
+              title="Русский"
+            >
+              RU
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="main-content">
-        {/* Crash Recovery / Resume Card */}
         {hasSavedProgress && (
           <div className="card emphasized">
             <div className="row-between" style={{ marginBottom: 8 }}>
               <div>
-                <span className="card-title text-good">Автосохранение найдено</span>
+                <span className="card-title text-good">{t(lang, 'autosaveFound')}</span>
                 <h2 className="headline" style={{ margin: '2px 0 0', fontSize: 18 }}>
-                  {NATION_META[savedState.activeNation].name} · Раунд {savedState.round}
+                  {nationName(lang, savedState.activeNation)} · {t(lang, 'round')} {savedState.round}
                 </h2>
                 <div className="muted" style={{ fontSize: 12 }}>
-                  Записано кадров: {savedState.recording?.length ?? 0} · Дельт: {savedState.history.length}
+                  {t(lang, 'recordedFrames')}: {savedState.recording?.length ?? 0} · {t(lang, 'deltas')}: {savedState.history.length}
                 </div>
               </div>
-              <span className="badge warn">{savedState.rulesetId === '1942' ? '1942' : 'Anniv'}</span>
+              <span className="badge warn">{savedState.rulesetId}</span>
             </div>
             <button className="btn primary block" onClick={onResumeSaved}>
-              <RotateCcw size={15} /> Продолжить сохранённую партию
+              <RotateCcw size={15} /> {t(lang, 'resumeSaved')}
             </button>
           </div>
         )}
 
-        {/* Step 1: Edition */}
         <div className="card">
           <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
-            1. Выберите карту и редакцию
+            {t(lang, 'step1Edition')}
           </span>
           <div className="segmented cols-3">
             <button
@@ -77,7 +95,7 @@ export const SetupScreen: React.FC<Props> = ({
                 if (playerNation === 'italy') setPlayerNation('germany');
               }}
             >
-              1941 (120 зон)
+              1941 (120)
             </button>
             <button
               className={`seg-btn ${rulesetId === '1942' ? 'active' : ''}`}
@@ -86,21 +104,20 @@ export const SetupScreen: React.FC<Props> = ({
                 if (playerNation === 'italy') setPlayerNation('germany');
               }}
             >
-              1942 (161 зона)
+              1942 (161)
             </button>
             <button
               className={`seg-btn ${rulesetId === 'anniversary' ? 'active' : ''}`}
               onClick={() => setRulesetId('anniversary')}
             >
-              Anniv (6 стран)
+              Anniv (6)
             </button>
           </div>
         </div>
 
-        {/* Step 2: Choose Team / Nation */}
         <div className="card">
           <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
-            2. За кого вы играете?
+            {t(lang, 'step2Nation')}
           </span>
           <div className="grid-2">
             {nations.map((n) => {
@@ -127,7 +144,7 @@ export const SetupScreen: React.FC<Props> = ({
                       border: '1px solid rgba(255,255,255,0.6)',
                     }}
                   />
-                  <span>{meta.name}</span>
+                  <span>{nationName(lang, n)}</span>
                   <span style={{ marginLeft: 'auto', fontSize: 10, opacity: 0.8 }}>
                     {meta.side === 'allies' ? 'Allies' : 'Axis'}
                   </span>
@@ -137,62 +154,40 @@ export const SetupScreen: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Step 3: Tactical Assistant Options */}
         <div className="card col" style={{ gap: 10 }}>
-          <span className="card-title">3. Режим ведения партии</span>
+          <span className="card-title">{t(lang, 'step3Mode')}</span>
 
           <label className="row-between" style={{ cursor: 'pointer' }}>
             <div className="row" style={{ gap: 8 }}>
               <Users size={16} className="text-good" />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 13 }}>Подсказывать союзникам</div>
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Советник помогает и вашим союзникам по блоку ({NATION_META[playerNation].side === 'allies' ? 'Allies' : 'Axis'})
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{t(lang, 'assistAllies')}</div>
+                <div className="muted" style={{ fontSize: 11 }}>{t(lang, 'assistAlliesSub')}</div>
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={assistAllies}
-              onChange={(e) => setAssistAllies(e.target.checked)}
-              style={{ width: 20, height: 20 }}
-            />
+            <input type="checkbox" checked={assistAllies} onChange={(e) => setAssistAllies(e.target.checked)} style={{ width: 20, height: 20 }} />
           </label>
 
           <label className="row-between divider" style={{ cursor: 'pointer' }}>
             <div className="row" style={{ gap: 8 }}>
               <Lock size={16} className="text-good" />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 13 }}>Строго по шагам (Guided Mode)</div>
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Нельзя случайно перескочить фазу — чёткий порядок 1 → 6
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{t(lang, 'guidedMode')}</div>
+                <div className="muted" style={{ fontSize: 11 }}>{t(lang, 'guidedModeSub')}</div>
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={guidedStepMode}
-              onChange={(e) => setGuidedStepMode(e.target.checked)}
-              style={{ width: 20, height: 20 }}
-            />
+            <input type="checkbox" checked={guidedStepMode} onChange={(e) => setGuidedStepMode(e.target.checked)} style={{ width: 20, height: 20 }} />
           </label>
 
           <label className="row-between divider" style={{ cursor: 'pointer' }}>
             <div className="row" style={{ gap: 8 }}>
               <Camera size={16} className="text-good" />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 13 }}>Фото-сверка в конце раунда</div>
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Предлагать снимок доски после завершения раунда для контроля расстановки
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{t(lang, 'photoPrompt')}</div>
+                <div className="muted" style={{ fontSize: 11 }}>{t(lang, 'photoPromptSub')}</div>
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={autoPhotoPrompt}
-              onChange={(e) => setAutoPhotoPrompt(e.target.checked)}
-              style={{ width: 20, height: 20 }}
-            />
+            <input type="checkbox" checked={autoPhotoPrompt} onChange={(e) => setAutoPhotoPrompt(e.target.checked)} style={{ width: 20, height: 20 }} />
           </label>
         </div>
 
@@ -202,6 +197,7 @@ export const SetupScreen: React.FC<Props> = ({
           onClick={() =>
             onStartNew({
               rulesetId,
+              language: lang,
               playerNation,
               assistAllies,
               guidedStepMode,
@@ -209,11 +205,11 @@ export const SetupScreen: React.FC<Props> = ({
             })
           }
         >
-          <Play size={17} /> Начать новую партию ({NATION_META[playerNation].short})
+          <Play size={17} /> {t(lang, 'startNewMatch')} ({NATION_META[playerNation].short})
         </button>
 
         <div className="muted" style={{ fontSize: 11, textAlign: 'center' }}>
-          <Shield size={12} style={{ verticalAlign: -2 }} /> Все ходы автоматически записываются — при закрытии браузера партию можно восстановить с любого кадра.
+          <Shield size={12} style={{ verticalAlign: -2 }} /> {t(lang, 'crashRecoveryNote')}
         </div>
       </main>
     </div>

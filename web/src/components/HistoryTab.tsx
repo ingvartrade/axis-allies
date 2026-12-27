@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Download, Film, History, RotateCcw, Settings, Upload } from 'lucide-react';
 import { NATION_META } from '../data/rulesets';
+import { Language, t } from '../i18n';
 import { GameState, RulesetId } from '../types/game';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   onImportJson: (raw: string) => { ok: boolean; error?: string };
   onRestoreKeyframe: (keyframeId: string) => void;
   onOpenSetup: () => void;
+  onChangeLanguage: (lang: Language) => void;
 }
 
 export const HistoryTab: React.FC<Props> = ({
@@ -17,7 +19,9 @@ export const HistoryTab: React.FC<Props> = ({
   onImportJson,
   onRestoreKeyframe,
   onOpenSetup,
+  onChangeLanguage,
 }) => {
+  const lang: Language = state.config?.language ?? 'en';
   const [importText, setImportText] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [replayIdx, setReplayIdx] = useState<number>(Math.max(0, state.recording.length - 1));
@@ -34,41 +38,38 @@ export const HistoryTab: React.FC<Props> = ({
     a.download = `axis-allies-${state.rulesetId}-r${state.round}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMsg('JSON партии (включая запись кадров) скачан.');
+    setMsg(lang === 'ru' ? 'JSON партии скачан.' : 'Match JSON downloaded (compatible with Google Colab worker).');
   };
 
   const copyJson = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
-      setMsg('JSON скопирован в буфер обмена.');
+      setMsg(lang === 'ru' ? 'JSON скопирован.' : 'Match JSON copied to clipboard.');
     } catch {
-      setMsg('Используйте кнопку «Скачать JSON».');
+      setMsg(lang === 'ru' ? 'Используйте кнопку Скачать JSON.' : 'Use Download JSON button.');
     }
   };
 
   return (
     <div className="col">
-      {/* Match Recording & Crash-Recovery Replay Player */}
       <div className="card emphasized">
         <div className="card-header">
           <h2 className="card-title text-good">
-            <Film size={14} style={{ verticalAlign: -2 }} /> Запись партии и воспроизведение ({recording.length} кадр.)
+            <Film size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'matchRecording')} ({recording.length})
           </h2>
           <button className="btn sm" onClick={onOpenSetup}>
-            <Settings size={13} /> Новая партия
+            <Settings size={13} /> {t(lang, 'newMatch')}
           </button>
         </div>
 
         {recording.length === 0 ? (
-          <div className="muted" style={{ fontSize: 13 }}>
-            Запись начинается автоматически с первого действия. При вылете браузера партия восстанавливается сама.
-          </div>
+          <div className="muted" style={{ fontSize: 13 }}>{t(lang, 'recordingEmpty')}</div>
         ) : (
           <div className="col" style={{ gap: 8 }}>
             <div className="stat-box">
               <div className="row-between">
                 <strong style={{ fontSize: 13 }}>
-                  Кадр {safeIdx + 1} / {recording.length} · R{currentKf.round} ({NATION_META[currentKf.nation].short})
+                  {t(lang, 'frame')} {safeIdx + 1} / {recording.length} · R{currentKf.round} ({NATION_META[currentKf.nation].short})
                 </strong>
                 <span className="muted mono" style={{ fontSize: 11 }}>
                   {new Date(currentKf.timestamp).toLocaleTimeString()}
@@ -87,43 +88,50 @@ export const HistoryTab: React.FC<Props> = ({
             />
 
             <div className="row-between">
-              <button
-                className="btn sm"
-                disabled={safeIdx <= 0}
-                onClick={() => setReplayIdx((i) => Math.max(0, i - 1))}
-              >
-                <ChevronLeft size={15} /> Назад
+              <button className="btn sm" disabled={safeIdx <= 0} onClick={() => setReplayIdx((i) => Math.max(0, i - 1))}>
+                <ChevronLeft size={15} /> {t(lang, 'back')}
               </button>
               <button
                 className="btn sm primary"
                 onClick={() => {
                   onRestoreKeyframe(currentKf.id);
-                  setMsg(`Восстановлен кадр #${safeIdx + 1}: ${currentKf.label}`);
+                  setMsg(`Restored frame #${safeIdx + 1}: ${currentKf.label}`);
                 }}
               >
-                <RotateCcw size={13} /> Восстановить этот момент
+                <RotateCcw size={13} /> {t(lang, 'restorePoint')}
               </button>
               <button
                 className="btn sm"
                 disabled={safeIdx >= recording.length - 1}
                 onClick={() => setReplayIdx((i) => Math.min(recording.length - 1, i + 1))}
               >
-                Вперёд <ChevronRight size={15} />
+                {t(lang, 'forward')} <ChevronRight size={15} />
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* Delta History */}
+      <div className="card">
+        <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>Language / Язык</span>
+        <div className="segmented cols-2">
+          <button className={`seg-btn ${lang === 'en' ? 'active' : ''}`} onClick={() => onChangeLanguage('en')}>
+            English (Default)
+          </button>
+          <button className={`seg-btn ${lang === 'ru' ? 'active' : ''}`} onClick={() => onChangeLanguage('ru')}>
+            Русский
+          </button>
+        </div>
+      </div>
+
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <History size={14} style={{ verticalAlign: -2 }} /> Журнал ходов и дельт ({state.history.length})
+            <History size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'deltaHistory')} ({state.history.length})
           </h2>
         </div>
         {state.history.length === 0 ? (
-          <div className="muted" style={{ fontSize: 13 }}>Изменений пока нет.</div>
+          <div className="muted" style={{ fontSize: 13 }}>{t(lang, 'noChangesYet')}</div>
         ) : (
           <div className="col" style={{ gap: 6 }}>
             {state.history.slice(0, 15).map((h) => (
@@ -136,48 +144,35 @@ export const HistoryTab: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Ruleset Switcher */}
       <div className="card">
-        <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>Карта и редакция правил</span>
+        <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>{t(lang, 'mapAndRules')}</span>
         <div className="segmented cols-3">
-          <button
-            className={`seg-btn ${state.rulesetId === '1941' ? 'active' : ''}`}
-            onClick={() => onSwitchRuleset('1941')}
-          >
+          <button className={`seg-btn ${state.rulesetId === '1941' ? 'active' : ''}`} onClick={() => onSwitchRuleset('1941')}>
             1941 (120)
           </button>
-          <button
-            className={`seg-btn ${state.rulesetId === '1942' ? 'active' : ''}`}
-            onClick={() => onSwitchRuleset('1942')}
-          >
+          <button className={`seg-btn ${state.rulesetId === '1942' ? 'active' : ''}`} onClick={() => onSwitchRuleset('1942')}>
             1942 (161)
           </button>
-          <button
-            className={`seg-btn ${state.rulesetId === 'anniversary' ? 'active' : ''}`}
-            onClick={() => onSwitchRuleset('anniversary')}
-          >
+          <button className={`seg-btn ${state.rulesetId === 'anniversary' ? 'active' : ''}`} onClick={() => onSwitchRuleset('anniversary')}>
             Anniversary
           </button>
         </div>
       </div>
 
-      {/* JSON Export / Import / Colab */}
       <div className="card">
-        <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
-          Экспорт / Импорт JSON (бэкап и Google Colab)
-        </span>
+        <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>{t(lang, 'jsonBackup')}</span>
         <div className="grid-2" style={{ marginBottom: 10 }}>
           <button className="btn" onClick={downloadJson}>
-            <Download size={14} /> Скачать JSON
+            <Download size={14} /> {t(lang, 'downloadJson')}
           </button>
           <button className="btn" onClick={copyJson}>
-            <Copy size={14} /> Копировать
+            <Copy size={14} /> {t(lang, 'copyJson')}
           </button>
         </div>
         <textarea
           className="input mono"
           rows={4}
-          placeholder="Вставьте JSON состояния (state.schema.json)..."
+          placeholder="Paste GameState JSON (state.schema.json)..."
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
           style={{ fontSize: 12 }}
@@ -188,11 +183,11 @@ export const HistoryTab: React.FC<Props> = ({
           disabled={!importText.trim()}
           onClick={() => {
             const res = onImportJson(importText);
-            setMsg(res.ok ? 'Состояние импортировано.' : res.error ?? 'Ошибка');
+            setMsg(res.ok ? 'State imported.' : res.error ?? 'Import error');
             if (res.ok) setImportText('');
           }}
         >
-          <Upload size={14} /> Импортировать JSON
+          <Upload size={14} /> {t(lang, 'importJson')}
         </button>
         {msg && (
           <div className="badge good" style={{ marginTop: 8, width: '100%', padding: 8 }}>

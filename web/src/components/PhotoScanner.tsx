@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Camera, Check, ShieldAlert, Upload } from 'lucide-react';
 import { ALL_UNIT_TYPES, getTurnOrder, getUnitCatalog, NATION_META } from '../data/rulesets';
+import { nationName, t, unitName } from '../i18n';
 import { GameState, NationId, UnitMap, UnitType } from '../types/game';
 
 interface Props {
@@ -63,6 +64,7 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
 
   const catalog = useMemo(() => getUnitCatalog(state.rulesetId), [state.rulesetId]);
   const nations = useMemo(() => getTurnOrder(state.rulesetId), [state.rulesetId]);
+  const lang = state.config?.language ?? 'en';
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -91,16 +93,16 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <Camera size={15} style={{ verticalAlign: -2 }} /> Ввод по фото (с проверкой)
+            <Camera size={15} style={{ verticalAlign: -2 }} /> {t(lang, 'photoTitle')}
           </h2>
         </div>
 
         <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
-          Сфотографируйте один сектор доски — система предложит черновик состава войск, а вы быстро проверите и исправите счётчики перед записью.
+          {t(lang, 'photoDesc')}
         </div>
 
         <label className="btn primary block" style={{ cursor: 'pointer' }}>
-          <Upload size={16} /> Сделать фото или выбрать из галереи
+          <Upload size={16} /> {t(lang, 'takeOrPickPhoto')}
           <input
             type="file"
             accept="image/*"
@@ -130,7 +132,7 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
         <div className="card">
           <div className="card-header">
             <h3 className="card-title text-warn">
-              <ShieldAlert size={14} style={{ verticalAlign: -2 }} /> Экран проверки и корректировки
+              <ShieldAlert size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'verifyScreenTitle')}
             </h3>
           </div>
 
@@ -140,7 +142,7 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
 
           <div className="grid-2" style={{ marginBottom: 10 }}>
             <label className="col" style={{ gap: 4 }}>
-              <span className="muted" style={{ fontSize: 12 }}>Целевой сектор</span>
+              <span className="muted" style={{ fontSize: 12 }}>{t(lang, 'targetSector')}</span>
               <select className="select" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
                 {Object.values(state.zones).map((z) => (
                   <option key={z.id} value={z.id}>
@@ -150,11 +152,11 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
               </select>
             </label>
             <label className="col" style={{ gap: 4 }}>
-              <span className="muted" style={{ fontSize: 12 }}>Нация</span>
+              <span className="muted" style={{ fontSize: 12 }}>{t(lang, 'nation')}</span>
               <select className="select" value={nation} onChange={(e) => setNation(e.target.value as NationId)}>
                 {nations.map((n) => (
                   <option key={n} value={n}>
-                    {NATION_META[n].name}
+                    {nationName(lang, n)}
                   </option>
                 ))}
               </select>
@@ -163,10 +165,10 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
 
           <div className="grid-2" style={{ marginBottom: 10 }}>
             <button className={`btn sm ${mode === 'replace' ? 'primary' : ''}`} onClick={() => setMode('replace')}>
-              Заменить стек нации
+              {t(lang, 'replaceStack')}
             </button>
             <button className={`btn sm ${mode === 'add' ? 'primary' : ''}`} onClick={() => setMode('add')}>
-              Добавить к текущим
+              {t(lang, 'addToStack')}
             </button>
           </div>
 
@@ -176,13 +178,13 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
             return (
               <div className="unit-row" key={ut}>
                 <div className="unit-label">
-                  <span className="unit-name">{st.label}</span>
+                  <span className="unit-name">{unitName(lang, ut)}</span>
                   <span className="unit-sub">{st.cost} IPC</span>
                 </div>
                 <div className="stepper">
-                  <button className="step-btn" onClick={() => adjustDraft(ut, -1)}>-1</button>
+                  <button className="step-btn" onClick={() => adjustDraft(ut, -1)}>−</button>
                   <span className="step-val">{val}</span>
-                  <button className="step-btn" onClick={() => adjustDraft(ut, 1)}>+1</button>
+                  <button className="step-btn" onClick={() => adjustDraft(ut, 1)}>+</button>
                   <button className="step-btn preset" onClick={() => adjustDraft(ut, 5)}>+5</button>
                 </div>
               </div>
@@ -196,7 +198,7 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
               onChange={(e) => setConfirmed(e.target.checked)}
               style={{ width: 20, height: 20 }}
             />
-            <span>Я проверил распознанные юниты и подтверждаю применение к карте</span>
+            <span>{t(lang, 'confirmPhotoCheck')}</span>
           </label>
 
           <button
@@ -208,7 +210,7 @@ export const PhotoScanner: React.FC<Props> = ({ state, onApplyPhotoDelta }) => {
               setConfirmed(false);
             }}
           >
-            <Check size={16} /> Применить к сектору
+            <Check size={16} /> {t(lang, 'applyToSector')}
           </button>
         </div>
       )}

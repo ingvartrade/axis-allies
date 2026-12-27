@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Crosshair, RotateCcw, Ship } from 'lucide-react';
 import { getUnitCatalog, NATION_META } from '../data/rulesets';
 import { simulateCombat } from '../engine/apiClient';
+import { t, unitName } from '../i18n';
 import { CombatResult, GameState, UnitMap, UnitType } from '../types/game';
 import { UnitIcon } from './UnitIcon';
 
@@ -24,6 +25,7 @@ export const CombatCalculator: React.FC<Props> = ({
   presetDefenders,
 }) => {
   const catalog = useMemo(() => getUnitCatalog(state.rulesetId), [state.rulesetId]);
+  const lang = state.config?.language ?? 'en';
   const [sideTab, setSideTab] = useState<'atk' | 'def'>('atk');
   const [isSea, setIsSea] = useState(false);
   const [isAmphib, setIsAmphib] = useState(false);
@@ -118,18 +120,17 @@ export const CombatCalculator: React.FC<Props> = ({
   const probPct = result ? Math.round(result.attackerWinProb * 100) : 0;
   const riskLevel =
     probPct >= 75
-      ? { label: 'Низкий риск', cls: 'good' }
+      ? { label: t(lang, 'lowRisk'), cls: 'good' }
       : probPct >= 50
-        ? { label: 'Средний риск', cls: 'warn' }
-        : { label: 'Высокий риск', cls: 'danger' };
+        ? { label: t(lang, 'medRisk'), cls: 'warn' }
+        : { label: t(lang, 'highRisk'), cls: 'danger' };
 
   return (
     <div className="col">
-      {/* Top Outcome Summary Card (Stitch Cartographic Staff) */}
       <article className="card emphasized">
         <div className="row-between" style={{ marginBottom: 10 }}>
           <div>
-            <span className="card-title">Вероятность захвата</span>
+            <span className="card-title">{t(lang, 'captureProb')}</span>
             <div className="mono" style={{ fontSize: 30, fontWeight: 700, color: 'var(--primary)', lineHeight: 1.15 }}>
               {probPct}%
             </div>
@@ -144,13 +145,13 @@ export const CombatCalculator: React.FC<Props> = ({
 
         <div className="grid-2 divider">
           <div>
-            <span className="card-title" style={{ display: 'block', fontSize: 11 }}>Ожидаемый размен IPC</span>
+            <span className="card-title" style={{ display: 'block', fontSize: 11 }}>{t(lang, 'expectedSwing')}</span>
             <span className={`mono ${result && result.expectedIpcSwing >= 0 ? 'text-good' : 'text-danger'}`} style={{ fontSize: 16, fontWeight: 700 }}>
               {result ? `${result.expectedIpcSwing >= 0 ? '+' : ''}${result.expectedIpcSwing.toFixed(1)} IPC` : '—'}
             </span>
           </div>
           <div>
-            <span className="card-title" style={{ display: 'block', fontSize: 11 }}>Потери атаки (P50 / P90)</span>
+            <span className="card-title" style={{ display: 'block', fontSize: 11 }}>{t(lang, 'attackerLosses')}</span>
             <span className="mono text-danger" style={{ fontSize: 16, fontWeight: 700 }}>
               {result
                 ? `${result.attackerLossQuantiles.p50.toFixed(0)} / ${result.attackerLossQuantiles.p90.toFixed(0)} IPC`
@@ -161,32 +162,31 @@ export const CombatCalculator: React.FC<Props> = ({
 
         {result && (
           <div className="row-between muted mono" style={{ fontSize: 11, marginTop: 8 }}>
-            <span>Остаток атаки: {result.avgAttackerSurvivors.toFixed(1)} юн.</span>
-            <span>Раундов: {result.avgRounds.toFixed(1)}</span>
+            <span>{t(lang, 'avgSurvivors')}: {result.avgAttackerSurvivors.toFixed(1)}</span>
+            <span>{t(lang, 'avgRounds')}: {result.avgRounds.toFixed(1)}</span>
           </div>
         )}
       </article>
 
-      {/* Mode & Sector Preset Bar */}
       <div className="chip-row">
         <button className={`chip ${!isSea ? 'active' : ''}`} onClick={() => setIsSea(false)}>
-          <Crosshair size={13} /> Суша
+          <Crosshair size={13} /> {t(lang, 'land')}
         </button>
         <button className={`chip ${isSea ? 'active' : ''}`} onClick={() => setIsSea(true)}>
-          <Ship size={13} /> Море
+          <Ship size={13} /> {t(lang, 'sea')}
         </button>
         {!isSea && (
           <button className={`chip ${isAmphib ? 'active' : ''}`} onClick={() => setIsAmphib((v) => !v)}>
-            Десант
+            {t(lang, 'amphibious')}
           </button>
         )}
         <select
           className="chip"
           value=""
           onChange={(e) => e.target.value && loadFromZone(e.target.value)}
-          aria-label="Загрузить защиту из региона"
+          aria-label="Load defenders from map sector"
         >
-          <option value="">Из сектора карты...</option>
+          <option value="">{t(lang, 'fromSector')}</option>
           {Object.values(state.zones).map((z) => (
             <option key={z.id} value={z.id}>
               {z.name} ({z.ipc} IPC)
@@ -200,11 +200,10 @@ export const CombatCalculator: React.FC<Props> = ({
             setDefenders({});
           }}
         >
-          <RotateCcw size={13} /> Сброс
+          <RotateCcw size={13} /> {t(lang, 'reset')}
         </button>
       </div>
 
-      {/* Attacker / Defender Segmented Switch (Stitch) */}
       <div className="segmented cols-2" role="tablist">
         <button
           role="tab"
@@ -212,7 +211,7 @@ export const CombatCalculator: React.FC<Props> = ({
           className={`seg-btn ${sideTab === 'atk' ? 'active' : ''}`}
           onClick={() => setSideTab('atk')}
         >
-          Атака ({NATION_META[state.activeNation].short} · {countUnits(attackers)})
+          {t(lang, 'attackers')} ({NATION_META[state.activeNation].short} · {countUnits(attackers)})
         </button>
         <button
           role="tab"
@@ -220,11 +219,10 @@ export const CombatCalculator: React.FC<Props> = ({
           className={`seg-btn ${sideTab === 'def' ? 'active' : ''}`}
           onClick={() => setSideTab('def')}
         >
-          Оборона ({countUnits(defenders)})
+          {t(lang, 'defenders')} ({countUnits(defenders)})
         </button>
       </div>
 
-      {/* Unit Stepper List */}
       <div className="col" style={{ gap: 6 }}>
         {visibleUnits
           .filter((u) => (sideTab === 'atk' ? u !== 'aa_gun' : true))
@@ -236,9 +234,9 @@ export const CombatCalculator: React.FC<Props> = ({
                 <div className="row" style={{ minWidth: 0 }}>
                   <UnitIcon type={ut} size={22} color={sideTab === 'atk' ? 'var(--secondary)' : 'var(--primary)'} />
                   <div className="unit-label">
-                    <span className="unit-name">{st.label}</span>
+                    <span className="unit-name">{unitName(lang, ut)}</span>
                     <span className="unit-sub">
-                      {sideTab === 'atk' ? `Атака ${st.attack}${ut === 'infantry' ? ' (2 с арт.)' : ''}` : `Защита ${st.defense}`} · {st.cost} IPC
+                      {sideTab === 'atk' ? `ATK ${st.attack}${ut === 'infantry' ? ' (2 w/ ART)' : ''}` : `DEF ${st.defense}`} · {st.cost} IPC
                     </span>
                   </div>
                 </div>
@@ -254,7 +252,7 @@ export const CombatCalculator: React.FC<Props> = ({
       </div>
 
       <button className="btn primary block" onClick={() => runSim(10000)} disabled={running}>
-        {running ? 'Выполняется расчёт...' : 'Рассчитать бой (10 000 прогонов)'}
+        {running ? t(lang, 'calculating') : t(lang, 'calcBattleBtn')}
       </button>
     </div>
   );

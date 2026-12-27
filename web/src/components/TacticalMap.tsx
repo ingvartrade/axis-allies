@@ -11,6 +11,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { getMapBundle, getUnitCatalog, NATION_META } from '../data/rulesets';
+import { nationName, t, unitName } from '../i18n';
 import { GameState, NationId, RecommendedAttack, UnitMap, UnitType } from '../types/game';
 import { UnitIcon } from './UnitIcon';
 
@@ -63,6 +64,7 @@ export const TacticalMap: React.FC<Props> = ({
 }) => {
   const bundle = useMemo(() => getMapBundle(state.rulesetId), [state.rulesetId]);
   const catalog = useMemo(() => getUnitCatalog(state.rulesetId), [state.rulesetId]);
+  const lang = state.config?.language ?? 'en';
 
   const geomMap = useMemo(() => {
     const m: Record<string, (typeof bundle.zones)[number]> = {};
@@ -305,30 +307,30 @@ export const TacticalMap: React.FC<Props> = ({
       <div className="card subtle" style={{ padding: '8px 10px' }}>
         <div className="row-between" style={{ marginBottom: 6 }}>
           <span className="card-title">
-            Карта {state.rulesetId === '1941' ? '1941 (120 зон)' : '1942 2nd Ed (161 зона)'} · {zoom.toFixed(1)}×
+            {state.rulesetId === '1941' ? '1941 (120)' : '1942 2nd Ed (161)'} · {zoom.toFixed(1)}×
           </span>
           <div className="row" style={{ gap: 4 }}>
-            <button className="btn sm" onClick={() => applyZoom(1.35)} aria-label="Приблизить">
+            <button className="btn sm" onClick={() => applyZoom(1.35)} title={t(lang, 'zoomInTip')} aria-label={t(lang, 'zoomInTip')}>
               <ZoomIn size={14} />
             </button>
-            <button className="btn sm" onClick={() => applyZoom(0.74)} aria-label="Отдалить">
+            <button className="btn sm" onClick={() => applyZoom(0.74)} title={t(lang, 'zoomOutTip')} aria-label={t(lang, 'zoomOutTip')}>
               <ZoomOut size={14} />
             </button>
-            <button className="btn sm" onClick={() => jumpToTheater(0.5, 0.5, 1.0)} aria-label="Весь мир">
+            <button className="btn sm" onClick={() => jumpToTheater(0.5, 0.5, 1.0)} title={t(lang, 'fitWorldTip')} aria-label={t(lang, 'fitWorldTip')}>
               <Maximize2 size={14} />
             </button>
-            <button className="btn sm" onClick={() => setShowAdvisor((v) => !v)}>
+            <button className="btn sm" onClick={() => setShowAdvisor((v) => !v)} title="Toggle advisor arrows">
               {showAdvisor ? <Eye size={13} /> : <EyeOff size={13} />} ({advisorArrows.length})
             </button>
           </div>
         </div>
 
         <div className="chip-row">
-          <button className="chip" onClick={() => jumpToTheater(0.5, 0.5, 1.0)}>Весь мир</button>
-          <button className="chip" onClick={() => jumpToTheater(0.54, 0.34, 2.5)}>Европа / СССР</button>
-          <button className="chip" onClick={() => jumpToTheater(0.32, 0.42, 2.3)}>Атлантика / США</button>
-          <button className="chip" onClick={() => jumpToTheater(0.84, 0.52, 2.4)}>Тихий океан / Азия</button>
-          <button className="chip" onClick={() => jumpToTheater(0.53, 0.68, 2.6)}>Африка / Индия</button>
+          <button className="chip" onClick={() => jumpToTheater(0.5, 0.5, 1.0)}>{t(lang, 'world')}</button>
+          <button className="chip" onClick={() => jumpToTheater(0.54, 0.34, 2.5)}>{t(lang, 'europeUssr')}</button>
+          <button className="chip" onClick={() => jumpToTheater(0.32, 0.42, 2.3)}>{t(lang, 'atlanticUsa')}</button>
+          <button className="chip" onClick={() => jumpToTheater(0.84, 0.52, 2.4)}>{t(lang, 'pacificAsia')}</button>
+          <button className="chip" onClick={() => jumpToTheater(0.53, 0.68, 2.6)}>{t(lang, 'africaIndia')}</button>
         </div>
       </div>
 
@@ -574,8 +576,8 @@ export const TacticalMap: React.FC<Props> = ({
             color: '#44483E',
           }}
         >
-          <span>Приблизьте ≥2.1×, чтобы видеть состав войск прямо в блоках</span>
-          <span><strong style={{ color: '#AA361E' }}>━━▶</strong> Бой · <strong style={{ color: '#253C0E' }}>┄┄▶</strong> Ход</span>
+          <span>{t(lang, 'mapZoomHint')}</span>
+          <span><strong style={{ color: '#AA361E' }}>━━▶</strong> Combat · <strong style={{ color: '#253C0E' }}>┄┄▶</strong> Move</span>
         </div>
       </div>
 
@@ -585,9 +587,9 @@ export const TacticalMap: React.FC<Props> = ({
           <div className="card-header">
             <div>
               <span className="card-title">
-                {selectedZone.kind === 'sea' ? 'Морская зона' : 'Территория'}
-                {selectedZone.isCapital ? ' · Столица' : ''}
-                {selectedZone.hasIndustrialComplex ? ' · Завод (IC)' : ''}
+                {selectedZone.kind === 'sea' ? t(lang, 'seaZone') : t(lang, 'territory')}
+                {selectedZone.isCapital ? ` · ${t(lang, 'capital')}` : ''}
+                {selectedZone.hasIndustrialComplex ? ` · ${t(lang, 'factory')}` : ''}
               </span>
               <h3 className="headline" style={{ margin: '2px 0 0', fontSize: 17 }}>
                 {selectedZone.name} {selectedZone.kind === 'land' ? `(${selectedZone.ipc} IPC)` : ''}
@@ -602,7 +604,7 @@ export const TacticalMap: React.FC<Props> = ({
 
           {/* Exact units breakdown per nation */}
           {Object.entries(selectedZone.units).filter(([, m]) => Object.values(m ?? {}).some((c) => (c ?? 0) > 0)).length === 0 ? (
-            <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>В этом блоке сейчас нет войск.</div>
+            <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>{t(lang, 'noUnitsInBlock')}</div>
           ) : (
             <div className="col" style={{ gap: 6, marginBottom: 10 }}>
               {Object.entries(selectedZone.units).map(([nId, uMap]) => {
@@ -613,12 +615,12 @@ export const TacticalMap: React.FC<Props> = ({
                   <div key={nId} className="stat-box" style={{ padding: '7px 10px' }}>
                     <div className="row" style={{ gap: 6, marginBottom: 4 }}>
                       <span style={{ width: 9, height: 9, borderRadius: 2, background: meta.color }} />
-                      <strong style={{ fontSize: 12 }}>{meta.name}</strong>
+                      <strong style={{ fontSize: 12 }}>{nationName(lang, nId as NationId)}</strong>
                     </div>
                     <div className="chip-row" style={{ flexWrap: 'wrap' }}>
                       {entries.map(([ut, cnt]) => (
                         <span key={ut} className="badge mono">
-                          <UnitIcon type={ut as UnitType} size={14} color={meta.color} /> {cnt}× {catalog[ut as UnitType]?.label ?? ut}
+                          <UnitIcon type={ut as UnitType} size={14} color={meta.color} /> {cnt}× {unitName(lang, ut as UnitType)}
                         </span>
                       ))}
                     </div>
@@ -638,15 +640,15 @@ export const TacticalMap: React.FC<Props> = ({
               }}
               disabled={!Object.values(selectedZone.units[state.activeNation] ?? {}).some((c) => (c ?? 0) > 0)}
             >
-              <MoveRight size={14} /> Ход отсюда ({NATION_META[state.activeNation].short})
+              <MoveRight size={14} /> {t(lang, 'moveFromHere')} ({NATION_META[state.activeNation].short})
             </button>
             <button className="btn sm" onClick={() => onOpenCombat(selectedZone.id)}>
-              <Crosshair size={14} /> В расчёт боя
+              <Crosshair size={14} /> {t(lang, 'sendToCombat')}
             </button>
           </div>
           {fromZone && !toZone && (
             <div className="badge warn" style={{ marginTop: 8, width: '100%', padding: 6 }}>
-              Старт выбран: {state.zones[fromZone]?.name}. Теперь тапните на целевой блок на карте!
+              {t(lang, 'startSelectedHint')}
             </div>
           )}
         </div>
@@ -658,7 +660,7 @@ export const TacticalMap: React.FC<Props> = ({
           <div className="card-header">
             <div>
               <span className="card-title" style={{ color: isTargetEnemy ? 'var(--secondary)' : 'var(--primary)' }}>
-                {isTargetEnemy ? 'Combat Move · Стрелка атаки' : 'Non-Combat · Переброска'}
+                {isTargetEnemy ? t(lang, 'combatArrow') : t(lang, 'nonCombatArrow')}
               </span>
               <h3 className="headline" style={{ margin: '2px 0 0', fontSize: 16 }}>
                 {state.zones[fromZone]?.name} <ArrowRight size={14} style={{ verticalAlign: -2 }} /> {state.zones[toZone]?.name}
@@ -685,8 +687,8 @@ export const TacticalMap: React.FC<Props> = ({
                   <div className="row">
                     <UnitIcon type={ut as UnitType} size={20} color="var(--primary)" />
                     <div className="unit-label">
-                      <span className="unit-name" style={{ fontSize: 14 }}>{st.label}</span>
-                      <span className="unit-sub">Доступно: {avail} · A:{st.attack} D:{st.defense}</span>
+                      <span className="unit-name" style={{ fontSize: 14 }}>{unitName(lang, ut as UnitType)}</span>
+                      <span className="unit-sub">{t(lang, 'available')}: {avail} · A:{st.attack} D:{st.defense}</span>
                     </div>
                   </div>
                   <div className="stepper">
@@ -715,7 +717,7 @@ export const TacticalMap: React.FC<Props> = ({
               setMoveDraft({});
             }}
           >
-            <MoveRight size={15} /> Подтвердить стрелку хода
+            <MoveRight size={15} /> {t(lang, 'confirmArrow')}
           </button>
         </div>
       )}

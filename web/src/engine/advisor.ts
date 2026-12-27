@@ -84,7 +84,7 @@ function generatePurchaseCandidates(
   {
     const inf = Math.floor(treasury / infC);
     list.push({
-      style: 'Оборонительный вал (Пехота)',
+      style: 'Defensive Infantry Wall',
       purchases: inf > 0 ? { infantry: inf } : {},
       cost: inf * infC,
       bonus: capitalThreatened ? 6.5 : 2.0,
@@ -112,7 +112,7 @@ function generatePurchaseCandidates(
       rem -= extraInf * infC;
     }
     list.push({
-      style: 'Общевойсковой кулак (Пех+Арт+Танки)',
+      style: 'Combined Arms Push',
       purchases: p,
       cost: treasury - rem,
       bonus: capitalThreatened ? 3.5 : 5.0,
@@ -127,7 +127,7 @@ function generatePurchaseCandidates(
     const inf = Math.floor(rem / infC);
     rem -= inf * infC;
     list.push({
-      style: 'Воздушная мобильность (Истребители+Пехота)',
+      style: 'Air-Mobile Flexibility',
       purchases: { fighter: ftr, ...(inf > 0 ? { infantry: inf } : {}) },
       cost: treasury - rem,
       bonus: 3.8,
@@ -145,7 +145,7 @@ function generatePurchaseCandidates(
       rem -= inf * infC;
     }
     list.push({
-      style: 'Морской десант (Эсминец+Транспорт+Пехота)',
+      style: 'Naval Projection (DD + TRN + INF)',
       purchases: p,
       cost: treasury - rem,
       bonus: 4.5,
@@ -329,13 +329,22 @@ export async function runLocalTimeBudgetedAdvisor(
           availablePool[src] = {};
         }
 
+        const isRu = state.config?.language === 'ru';
         const rationale = isDeadZoneTrade
-          ? `Разменная зона ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% захват, но враг может отбить (${(counterRiskProb * 100).toFixed(0)}%) — атакуйте минимальной пехотой + авиацией.`
-          : `Захват и удержание ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% победа, чистый размен ${adjustedSwing >= 0 ? '+' : ''}${adjustedSwing.toFixed(1)} IPC.`;
+          ? isRu
+            ? `Разменная зона ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% захват, но враг может отбить (${(counterRiskProb * 100).toFixed(0)}%) — атакуйте минимальной пехотой + авиацией.`
+            : `Dead-zone trade ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% capture, but enemy counter-attack is ${(counterRiskProb * 100).toFixed(0)}% — trade lightly with infantry + air.`
+          : isRu
+            ? `Захват и удержание ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% победа, чистый размен ${adjustedSwing >= 0 ? '+' : ''}${adjustedSwing.toFixed(1)} IPC.`
+            : `Capture & hold ${target.targetName} (${target.ipc} IPC): ${(res.attackerWinProb * 100).toFixed(0)}% win rate, net swing ${adjustedSwing >= 0 ? '+' : ''}${adjustedSwing.toFixed(1)} IPC.`;
 
         const risk = isDeadZoneTrade
-          ? `ВНИМАНИЕ (2-ply контратака): шанс отбития противником ${(counterRiskProb * 100).toFixed(0)}%. Не оставляйте дорогие танки без прикрытия!`
-          : `Риск контратаки: ${(counterRiskProb * 100).toFixed(0)}%. Потери атаки P50/P90: ${res.attackerLossQuantiles.p50.toFixed(0)}/${res.attackerLossQuantiles.p90.toFixed(0)} IPC.`;
+          ? isRu
+            ? `ВНИМАНИЕ (2-ply контратака): шанс отбития ${(counterRiskProb * 100).toFixed(0)}%. Не оставляйте дорогие танки без прикрытия!`
+            : `WARNING (2-ply counter-attack): ${(counterRiskProb * 100).toFixed(0)}% recapture risk. Do not expose expensive armor!`
+          : isRu
+            ? `Риск контратаки: ${(counterRiskProb * 100).toFixed(0)}%. Потери P50/P90: ${res.attackerLossQuantiles.p50.toFixed(0)}/${res.attackerLossQuantiles.p90.toFixed(0)} IPC.`
+            : `Counter-attack risk: ${(counterRiskProb * 100).toFixed(0)}%. Attacker loss P50/P90: ${res.attackerLossQuantiles.p50.toFixed(0)}/${res.attackerLossQuantiles.p90.toFixed(0)} IPC.`;
 
         evaluatedAttacks.push({
           fromZones: usedSources,
@@ -354,10 +363,14 @@ export async function runLocalTimeBudgetedAdvisor(
       if (performance.now() - startedAt >= budgetMs) break;
     }
 
-    // Allied cooperation note
+    const isRu = state.config?.language === 'ru';
     const allyHint = state.config?.assistAllies
-      ? `Координация союзников (${NATION_META[nation].side === 'allies' ? 'Allies' : 'Axis'}): синхронизируйте посадку авиации для прикрытия уязвимых столиц союзников.`
-      : 'Сосредоточьтесь на усилении ключевых точек собственной нации.';
+      ? isRu
+        ? `Координация союзников (${NATION_META[nation].side === 'allies' ? 'Allies' : 'Axis'}): синхронизируйте посадку авиации для прикрытия уязвимых столиц союзников.`
+        : `Allied coordination (${NATION_META[nation].side === 'allies' ? 'Allies' : 'Axis'}): align fighter landings to reinforce vulnerable allied capitals.`
+      : isRu
+        ? 'Сосредоточьтесь на усилении ключевых точек собственной нации.'
+        : 'Focus on reinforcing your own frontline and capital stack.';
 
     bestPlans = purchases
       .map((cand) => {
@@ -373,21 +386,33 @@ export async function runLocalTimeBudgetedAdvisor(
         const efficiency = (cand.cost / Math.max(1, treasury)) * 10;
 
         const rationale = [
-          `Доктрина: ${cand.style} (${cand.cost}/${treasury} IPC, волна #${wave}).`,
+          `Doctrine: ${cand.style} (${cand.cost}/${treasury} IPC, wave #${wave}).`,
           capitalInfo.threatened
-            ? 'Обнаружена угроза столице — алгоритм автоматически зарезервировал гарнизон пехоты.'
-            : 'Столица в безопасности — разрешён активный наступательный манёвр.',
+            ? isRu
+              ? 'Обнаружена угроза столице — алгоритм зарезервировал гарнизон пехоты.'
+              : 'Capital threat detected — infantry garrison automatically reserved.'
+            : isRu
+              ? 'Столица в безопасности — разрешён активный наступательный манёвр.'
+              : 'Capital secure — active offensive push enabled.',
         ];
 
         const risks: string[] = [];
         if (selected.some((a) => a.isDeadZoneTrade)) {
-          risks.push('Есть атака в «разменную зону» (высокий риск контратаки) — используйте пехоту как щит и уводите авиацию в тыл.');
+          risks.push(
+            isRu
+              ? 'Есть атака в «разменную зону» — используйте пехоту как щит и уводите авиацию в тыл.'
+              : 'Includes a dead-zone trade — use infantry fodder and land air units safely behind the line.'
+          );
         }
         if (treasury - cand.cost >= 3) {
-          risks.push(`Неиспользованный остаток: ${treasury - cand.cost} IPC.`);
+          risks.push(isRu ? `Неиспользованный остаток: ${treasury - cand.cost} IPC.` : `Unspent treasury: ${treasury - cand.cost} IPC.`);
         }
         if (risks.length === 0) {
-          risks.push('Контролируйте линию снабжения и дальность посадки истребителей.');
+          risks.push(
+            isRu
+              ? 'Контролируйте линию снабжения и дальность посадки истребителей.'
+              : 'Verify fighter landing range and enemy counter-attack reach.'
+          );
         }
 
         return {
@@ -397,7 +422,9 @@ export async function runLocalTimeBudgetedAdvisor(
           purchaseCost: cand.cost,
           attacks: selected,
           nonCombatSummary: [
-            'Посадите уцелевшую авиацию на защищённые сектора или авианосцы.',
+            isRu
+              ? 'Посадите уцелевшую авиацию на защищённые сектора или авианосцы.'
+              : 'Land surviving aircraft on fortified friendly territories or carriers.',
             allyHint,
           ],
           rationale,

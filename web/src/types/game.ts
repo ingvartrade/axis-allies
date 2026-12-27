@@ -125,6 +125,7 @@ export interface RecordingKeyframe {
 
 export interface GameConfig {
   started: boolean;
+  language: 'en' | 'ru';
   playerNation: NationId;
   assistAllies: boolean;
   guidedStepMode: boolean;

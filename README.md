@@ -5,122 +5,121 @@
 <h1 align="center">Axis &amp; Allies Tactical Advisor</h1>
 
 <p align="center">
-  <strong>Mobile-first штабной помощник для настольной стратегии Axis &amp; Allies (1941, 1942 Second Edition и Anniversary Edition)</strong>
+  <strong>Mobile-first tactical companion for Axis &amp; Allies (1941, 1942 Second Edition &amp; Anniversary Edition)</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Maps-1941%20(120%20zones)%20%7C%201942%20(161%20zones)-253C0E?style=flat-square" alt="Digitized Maps" />
-  <img src="https://img.shields.io/badge/Core-Rust%20%2B%20Rayon%20%2B%20Local%20TS-AA361E?style=flat-square" alt="Engine" />
+  <img src="https://img.shields.io/badge/Engine-Rust%20%2B%20Rayon%20%2B%20Local%20TS-AA361E?style=flat-square" alt="Engine" />
   <img src="https://img.shields.io/badge/Client-React%20%2B%20TypeScript%20%2B%20Vite-3B5323?style=flat-square" alt="Web Stack" />
-  <img src="https://img.shields.io/badge/Design-Cartographic%20Staff-74796C?style=flat-square" alt="Design System" />
+  <img src="https://img.shields.io/badge/Language-English%20(Default)%20%7C%20Russian-74796C?style=flat-square" alt="Languages" />
 </p>
 
 ---
 
-## Обзор интерфейса (Mobile-First UI)
+## Mobile-First UI Overview
 
-Интерфейс построен в светлой штабной дизайн-системе **Cartographic Staff** (тёплый пергамент `#FAFAF2`, оливковый `#253C0E`, сигнальный терракотовый `#AA361E`, шрифты `STIX Two Text` + `PT Sans` + `PT Mono`), чтобы удобно играть рядом с настольной доской на смартфоне без бликов.
+Built on the **Cartographic Staff** light-mode design system (warm parchment `#FAFAF2`, deep olive-drab `#253C0E`, signal terracotta `#AA361E`, crisp `1px` borders, `STIX Two Text` + `PT Sans` + `PT Mono`), optimized for one-handed smartphone use beside a physical game board. **English is the default UI language**, with one-tap **Russian (`EN / RU`)** switching built in.
 
-| Выбор команды и старт | Карта, стрелки и пошаговый режим | Карточка региона и фото |
+| Team Setup & Crash Recovery | Interactive Map, Arrows & Guided Mode | Region Card & Unit Steppers |
 | :---: | :---: | :---: |
 | <img src="docs/images/ui-setup.png" width="240" alt="Setup & Team Selection" /> | <img src="docs/images/ui-map.png" width="240" alt="Tactical Map & Move Arrows" /> | <img src="docs/images/ui-region.png" width="240" alt="Region Card & Unit Steppers" /> |
 
-| Боевой калькулятор (Монте-Карло) | Советник стратегии (1–5 мин) | Запись партии и воспроизведение |
+| Monte Carlo Combat Calculator | Time-Budgeted Strategy Advisor | Match Recording & Replay |
 | :---: | :---: | :---: |
 | <img src="docs/images/ui-combat.png" width="240" alt="Combat Calculator" /> | <img src="docs/images/ui-advisor.png" width="240" alt="Strategy Advisor" /> | <img src="docs/images/ui-history.png" width="240" alt="Match Recording & Replay" /> |
 
 ---
 
-## Как это работает
+## How It Works
 
-### 1. Оцифрованные официальные карты 1941 и 1942 с зумом
-- **Axis & Allies 1941** (`web/src/data/maps/map_1941.json`): **120 реальных зон** (71 территория + 49 морских зон), 282 связи соседства, официальная стартовая расстановка всех 5 держав.
-- **Axis & Allies 1942 Second Edition** (`web/src/data/maps/map_1942.json`): **161 реальная зона** (96 территорий + 65 морских зон), 403 связи, полная стартовая расстановка 2nd Ed.
-- **Приближение (`1× – 6×`) и панорамирование**: колёсико мыши, жест щипка на телефоне и быстрые кнопки театров (`Весь мир`, `Европа / СССР`, `Атлантика`, `Тихий океан`, `Африка / Индия`).
-- **Детализация по масштабу (LOD)**: на общем плане видны компактные счётчики войск, при приближении (`≥ 2.1×`) — название и точный состав юнитов прямо в каждом блоке; тап по блоку открывает инспектор с иконками всех 12 типов войск.
+### 1. Real Digitized 1941 & 1942 World Maps with Pan & Zoom
+- **Axis & Allies 1941** (`web/src/data/maps/map_1941.json`): **120 digitized zones** (71 land territories + 49 sea zones), 282 adjacency edges, and official starting setups for all 5 powers.
+- **Axis & Allies 1942 Second Edition** (`web/src/data/maps/map_1942.json`): **161 digitized zones** (96 land territories + 65 sea zones), 403 adjacency edges, and official 2nd Edition starting setups.
+- **Smooth Pan & Zoom (`1.0× – 6.0×`)**: Mouse wheel, mobile pinch-to-zoom, drag-to-pan, and one-tap theater presets (*World*, *Europe / USSR*, *Atlantic / USA*, *Pacific / Asia*, *Africa / India*).
+- **Level-of-Detail (LOD) Unit Display**: Compact force counters when zoomed out; zoom to `≥ 2.1×` to read exact unit compositions directly inside each territory block, or tap any zone to inspect all nations' forces with distinct WWII SVG silhouettes for all 12 unit types.
 
-### 2. Пофазный ввод «дельтой» и Guided Mode
-Вместо пересборки всей карты каждый ход фиксируются только изменения по 6 официальным фазам:
-1. **Purchase Units** — рекомендация штаба на текущий баланс IPC + быстрые счётчики с иконками юнитов.
-2. **Combat Move** — интерактивная карта со стрелками (`━━▶` атака) + список выгодных атак с шансом захвата.
-3. **Conduct Combat** — список активных боёв и целей с точным составом сил; 1 тап открывает бой в калькуляторе Монте-Карло.
-4. **Non-Combat Move** — карта (`┄┄▶` переброска) + предложения по подтягиванию тыловых резервов.
-5. **Mobilize New Units** — подбор оптимального завода (с учётом лимита IPC) и выставление войск.
-6. **Collect Income** — автоматический подсчёт дохода всех контролируемых территорий + National Objectives и переход к следующей нации.
+### 2. Guided 6-Phase Delta Workflow & Match Recording
+Instead of rebuilding the board every round, record only what changed across all 6 official phases:
+1. **Purchase Units** — Staff purchase recommendation tailored to your exact IPC balance + quick unit steppers.
+2. **Combat Move** — Interactive map with curved attack arrows (`━━▶`) + positive-EV attack proposals.
+3. **Conduct Combat** — Active battles & suggested targets with 1-tap loading into the Monte Carlo calculator.
+4. **Non-Combat Move** — Interactive map (`┄┄▶`) + rear-reserve reinforcement suggestions.
+5. **Mobilize New Units** — Recommends the optimal Industrial Complex (respecting IPC production cap) and places queued units.
+6. **Collect Income** — Automatically sums controlled territory IPCs + National Objectives and advances the turn.
 
-Дополнительно:
-- **Режим «По шагам» (Guided Mode)** блокирует перескакивание на будущие фазы (`🔒`).
-- **Опция «Подсказывать союзникам»** позволяет советнику помогать всему вашему блоку (`Allies` или `Axis`).
-- **Фото-сверка доски** с обязательным экраном ручной проверки и подтверждения.
-- **Запись партии и восстановление при вылете**: каждый шаг сохраняется как кадр в `localStorage` + плеер перемотки во вкладке `История` и экспорт/импорт JSON.
+Additional workflow safeguards:
+- **Guided Step-by-Step Mode (`🔒`)**: Prevents accidentally skipping ahead to future phases.
+- **Allied Assistance Option**: Optionally advise your entire alliance (*Allies* or *Axis*) on their turns.
+- **Optional Board Photo Input**: Snap a sector photo for a draft unit estimate, always gated by a **mandatory manual verification & correction screen**.
+- **Automatic Match Recording & Crash Recovery**: Every action saves a keyframe to `localStorage` with a timeline replay scrubber in the **History** tab plus JSON export/import.
 
-### 3. Боевой симулятор Монте-Карло и 2-ply Советник
-- **Точные правила боя**: связка `Пехота + Артиллерия` (1:1), огонь ПВО (AA), береговая бомбардировка при десанте, первый удар подлодок (без эсминца), 2 HP у линкоров, оптимальный порядок потерь. Выводит вероятность захвата, средний остаток сил, квантили потерь (`P10 / P50 / P90`) и ожидаемый размен IPC.
-- **2-ply Советник с бюджетом времени (`time_budget_sec`: 4с – 300с)**:
-  - **2-ply просчёт контратаки (Dead Zones)**: после расчёта вашей атаки проверяет контратаку соседних войск врага и предупреждает, если сектор — «разменная зона» (`!`).
-  - **Резерв защиты столицы**: не оголяет Москву/Берлин/Лондон при угрозе захвата.
-  - **Без двойного учёта юнитов**: один стек не назначается в две одновременные атаки.
-  - **Досрочная остановка**: можно прервать глубокий 1–5 минутный поиск в любой момент и сразу получить лучший найденный план.
-- **Два режима движка**: работает сразу в браузере (встроенный изоморфный TS-движок) и автоматически переключается на нативный **Rust + Rayon** HTTP-сервер (`:8787`), когда он запущен локально.
+### 3. Monte Carlo Combat Simulator & 2-Ply Strategy Advisor
+- **Authentic Combat Rules**: 1:1 Infantry–Artillery attack pairing, AA gun opening fire, amphibious shore bombardment, submarine surprise strike (without enemy destroyer), 2-HP battleships, and optimal casualty selection. Reports win probability, expected survivors, loss quantiles (`P10 / P50 / P90`), and expected IPC swing.
+- **2-Ply Time-Budgeted Advisor (`time_budget_sec`: 4s – 300s)**:
+  - **2-Ply Counter-Attack Lookahead (Dead Zones)**: Simulates enemy counter-attacks against your expected survivors and flags high-risk dead-zone trades (`!`) so you don't expose expensive armor.
+  - **Capital Safety Reserve**: Automatically holds infantry garrison when your capital is threatened.
+  - **Non-Overlapping Unit Allocation**: Never double-counts a stack across two simultaneous attacks.
+  - **Early Stop**: Cancel a deep 1–5 minute search at any moment to immediately receive the best plan found so far.
+- **Dual Execution Modes**: Runs offline in any mobile/desktop browser via the built-in isomorphic TypeScript engine, and automatically upgrades to the native **Rust + Rayon** HTTP server (`http://localhost:8787`) when running locally.
 
 ---
 
-## Структура репозитория
+## Repository Structure
 
 ```text
 axis-allies/
 ├── docs/
-│   ├── ARCHITECTURE.md            # Архитектура, граф карты и модель фаз
-│   ├── state.schema.json          # JSON Schema состояния партии (Draft 2020-12)
-│   └── images/                    # Обложка и скриншоты мобильного UI
-├── engine/                        # Rust вычислительное ядро (Rayon, Axum API, тесты)
-├── web/                           # Mobile-first клиент (TypeScript + React + Vite)
-│   └── src/data/maps/             # Оцифрованные карты map_1941.json и map_1942.json
-├── colab_worker/                  # Опциональный воркер для Google Colab с чекпоинтами
+│   ├── ARCHITECTURE.md            # System architecture, graph model & phase delta spec
+│   ├── state.schema.json          # JSON Schema (Draft 2020-12) for GameState & Deltas
+│   └── images/                    # Cover banner & 6 mobile UI screenshots
+├── engine/                        # Rust compute core (Rayon Monte Carlo, Axum API, tests)
+├── web/                           # Mobile-first client (TypeScript + React + Vite)
+│   └── src/data/maps/             # Digitized map_1941.json & map_1942.json
+├── colab_worker/                  # Optional Google Colab batch simulation & weight tuning
 └── scripts/
-    ├── digitize_triplea_maps.py   # Скрипт оцифровки официальных карт 1941/1942
-    ├── dev.ps1                    # Запуск локального окружения (Windows)
-    └── test.ps1                   # Единый прогон тестов и сборки
+    ├── digitize_triplea_maps.py   # Official 1941 & 1942 map polygon/XML digitizer
+    ├── dev.ps1                    # Local dev launcher (Windows)
+    └── test.ps1                   # Unified test & build runner
 ```
 
 ---
 
-## Установка и запуск
+## Installation & Quick Start
 
-### Требования
-- **Node.js 18+** (обязательно для веб-клиента — работает полностью автономно).
-- **Rust 1.75+ (`cargo`)** — опционально, для многопоточного ускорения на всех ядрах CPU (`Rayon`).
-- **Python 3.10+** — опционально, для Colab-воркера или перегенерации карт.
+### Prerequisites
+- **Node.js 18+** (required for the web client — runs completely standalone).
+- **Rust 1.75+ (`cargo`)** — optional, for multi-core native acceleration via `Rayon`.
+- **Python 3.10+** — optional, for the Google Colab worker or re-running the map digitizer.
 
-### 1. Клонирование и запуск веб-приложения (работает сразу)
+### 1. Run the Web App (works immediately)
 ```bash
 git clone https://github.com/ingvartrade/axis-allies.git
 cd axis-allies/web
 npm install
 npm run dev
 ```
-Откройте **http://localhost:5173** на компьютере или по локальному IP в браузере смартфона.
+Open **http://localhost:5173** on your desktop or via your local network IP on a smartphone.
 
-### 2. Опционально: запуск нативного Rust-движка (Rayon)
+### 2. Optional: Run the Native Rust + Rayon Engine
 ```bash
 cd engine
 cargo test
 cargo run --release
 ```
-Сервер поднимется на `http://localhost:8787` — веб-клиент обнаружит его автоматически (бейдж переключится с `Local JS` на `Rust (NT)`).
+The Rust engine starts on `http://localhost:8787`. The web UI detects it automatically and switches the engine badge from `Local JS` to `Rust (NT)`.
 
-### 3. Запуск тестов и production-сборки
+### 3. Run Tests & Production Build
 ```bash
-# Веб-тесты (Vitest) и сборка
 cd web
 npm test
 npm run build
 ```
-На Windows можно запускать одной командой из корня репозитория:
+On Windows PowerShell:
 ```powershell
 .\scripts\dev.ps1
 .\scripts\test.ps1
 ```
 
-### 4. Опционально: Google Colab воркер
-Экспортируйте состояние партии во вкладке **История → Скачать JSON** и загрузите в ноутбук [`colab_worker/axis_allies_colab_worker.ipynb`](colab_worker/axis_allies_colab_worker.ipynb) для длительного подбора весов оценки с сохранением чекпоинтов на Google Drive.
+### 4. Optional: Google Colab Heavy Worker
+Export your match state under **History → Download JSON** and upload it to [`colab_worker/axis_allies_colab_worker.ipynb`](colab_worker/axis_allies_colab_worker.ipynb) for long batch rollouts and evaluation weight tuning with persistent Google Drive checkpoints.

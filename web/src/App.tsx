@@ -22,24 +22,17 @@ import { StrategicAdvisor } from './components/StrategicAdvisor';
 import { TacticalMap } from './components/TacticalMap';
 import { NATION_META } from './data/rulesets';
 import { checkEngineHealth, EngineHealth } from './engine/apiClient';
+import { Language, nationName, PHASE_SHORT, t } from './i18n';
 import { useGameStore } from './store/useGameStore';
 import { Phase, PHASE_ORDER, RecommendedAttack, UnitMap } from './types/game';
 
 type MainTab = 'map_phases' | 'combat' | 'advisor' | 'history';
 type MapSubTab = 'board' | 'region' | 'phases' | 'photo';
 
-const SHORT_PHASE_LABELS: Record<Phase, string> = {
-  purchase_units: '1. Purchase',
-  combat_move: '2. Combat Move',
-  conduct_combat: '3. Combat',
-  non_combat_move: '4. Non-Combat',
-  mobilize_new_units: '5. Mobilize',
-  collect_income: '6. Income',
-};
-
 export function App() {
   const store = useGameStore();
   const { state } = store;
+  const lang: Language = state.config?.language ?? 'en';
 
   const [tab, setTab] = useState<MainTab>('map_phases');
   const [mapSub, setMapSub] = useState<MapSubTab>('board');
@@ -52,7 +45,6 @@ export function App() {
     checkEngineHealth().then(setEngine);
   }, []);
 
-  // Show intuitive Onboarding / Team Setup screen before game starts
   if (!state.config?.started) {
     return (
       <SetupScreen
@@ -81,7 +73,6 @@ export function App() {
   };
 
   const handlePhaseClick = (p: Phase, idx: number) => {
-    // In Guided Step Mode, user cannot jump ahead to future phases
     if (guided && idx > currentPhaseIdx) return;
     store.setPhase(p);
     if (tab === 'map_phases') {
@@ -102,7 +93,6 @@ export function App() {
 
   return (
     <div className="app-shell">
-      {/* Shared Top Command Header */}
       <header className="top-bar">
         <div className="top-row">
           <div className="row" style={{ minWidth: 0 }}>
@@ -111,40 +101,49 @@ export function App() {
             </span>
             <div className="top-title">
               <h1>
-                {activeMeta.name} · Раунд {state.round}
+                {nationName(lang, state.activeNation)} · {t(lang, 'round')} {state.round}
               </h1>
               <div className="top-sub">
                 {isMyTurn
-                  ? 'Ваш ход'
+                  ? t(lang, 'yourTurn')
                   : isAllyTurn
                     ? state.config.assistAllies
-                      ? 'Ход союзника (подсказки вкл.)'
-                      : 'Ход союзника'
-                    : 'Ход противника'}{' '}
+                      ? t(lang, 'allyTurnHint')
+                      : t(lang, 'allyTurn')
+                    : t(lang, 'enemyTurn')}{' '}
                 · {engine.available ? `Rust (${engine.threads}T)` : 'Local JS'}
               </div>
             </div>
           </div>
 
           <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+            <button
+              className="icon-btn"
+              style={{ minWidth: 36, padding: '0 8px' }}
+              onClick={() => store.updateConfig({ language: lang === 'en' ? 'ru' : 'en' })}
+              title={t(lang, 'langTip')}
+              aria-label={t(lang, 'langTip')}
+            >
+              {lang.toUpperCase()}
+            </button>
             <div className="ipc-pill">
-              <span className="ipc-pill-label">Баланс</span>
+              <span className="ipc-pill-label">{t(lang, 'balance')}</span>
               <span className="ipc-pill-val">{activeTreasury} IPC</span>
             </div>
             <button
               className="icon-btn"
               disabled={!store.canUndo}
               onClick={store.undo}
-              title="Отменить последнее действие"
+              title={t(lang, 'undoTip')}
+              aria-label={t(lang, 'undoTip')}
             >
               <Undo2 size={16} />
-              <span>Undo</span>
+              <span>{t(lang, 'undo')}</span>
             </button>
           </div>
         </div>
 
-        {/* Turn Phase Strip with Guided Step-by-Step Lock */}
-        <div className="phase-strip" role="tablist" aria-label="Фазы хода">
+        <div className="phase-strip" role="tablist" aria-label="Turn phases">
           {PHASE_ORDER.map((p, idx) => {
             const locked = guided && idx > currentPhaseIdx;
             return (
@@ -156,24 +155,24 @@ export function App() {
                 className={`phase-pill ${state.phase === p ? 'active' : ''}`}
                 style={{ opacity: locked ? 0.45 : 1 }}
                 onClick={() => handlePhaseClick(p, idx)}
+                title={locked ? 'Complete previous phase first (Guided Mode)' : PHASE_SHORT[p]}
               >
                 {locked && <Lock size={10} style={{ marginRight: 3, verticalAlign: -1 }} />}
-                {SHORT_PHASE_LABELS[p]}
+                {PHASE_SHORT[p]}
               </button>
             );
           })}
         </div>
 
-        {/* Guided Step Action Bar */}
         <div className="row-between" style={{ paddingTop: 2 }}>
           <button
             className="btn sm"
             style={{ minHeight: 32, padding: '0 8px', fontSize: 11 }}
             onClick={() => store.updateConfig({ guidedStepMode: !guided })}
-            title="Переключить строгий пошаговый режим"
+            title={t(lang, 'guidedToggleTip')}
           >
             {guided ? <Lock size={12} /> : <Unlock size={12} />}
-            {guided ? 'По шагам' : 'Свободно'}
+            {guided ? t(lang, 'guidedOn') : t(lang, 'guidedOff')}
           </button>
 
           {isEnemyTurn ? (
@@ -186,17 +185,17 @@ export function App() {
                   setMapSub('photo');
                 }}
               >
-                <Camera size={13} /> Фото-сверка
+                <Camera size={13} /> {t(lang, 'photoCheck')}
               </button>
               <button className="btn sm primary" style={{ minHeight: 34 }} onClick={store.finishOpponentTurn}>
-                Завершить ход врага <ArrowRight size={13} />
+                {t(lang, 'endEnemyTurn')} <ArrowRight size={13} />
               </button>
             </div>
           ) : (
             <button className="btn sm primary" style={{ minHeight: 34 }} onClick={handleStepForward}>
               {currentPhaseIdx < PHASE_ORDER.length - 1
-                ? `Шаг ${currentPhaseIdx + 1}/6 · Далее`
-                : 'Завершить ход нации'}{' '}
+                ? `${currentPhaseIdx + 1}/6 · ${t(lang, 'stepNext')}`
+                : t(lang, 'endNationTurn')}{' '}
               <ArrowRight size={13} />
             </button>
           )}
@@ -204,16 +203,15 @@ export function App() {
       </header>
 
       <main className="main-content">
-        {/* End-of-Round Photo Check Prompt */}
         {store.roundJustCompleted !== null && (
           <div className="card emphasized" style={{ background: 'var(--warning-container)' }}>
             <div className="row-between" style={{ marginBottom: 6 }}>
               <strong style={{ fontSize: 13 }}>
-                Раунд {store.roundJustCompleted} завершён — сверить доску по фото?
+                {t(lang, 'round')} {store.roundJustCompleted} {t(lang, 'roundCompletePrompt')}
               </strong>
             </div>
             <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
-              Сделайте быстрый снимок спорного сектора или перейдите сразу к раунду {state.round}.
+              {t(lang, 'roundCompleteSub')} {state.round}.
             </div>
             <div className="grid-2">
               <button
@@ -224,10 +222,10 @@ export function App() {
                   setMapSub('photo');
                 }}
               >
-                <Camera size={13} /> Сделать фото-сверку
+                <Camera size={13} /> {t(lang, 'takePhoto')}
               </button>
               <button className="btn sm" onClick={store.dismissRoundPhotoPrompt}>
-                Пропустить → R{state.round}
+                {t(lang, 'skipToRound')}{state.round}
               </button>
             </div>
           </div>
@@ -235,18 +233,18 @@ export function App() {
 
         {tab === 'map_phases' && (
           <>
-            <div className="segmented cols-4" role="tablist" aria-label="Режим обзора карты">
+            <div className="segmented cols-4" role="tablist" aria-label="Map view mode">
               <button className={`seg-btn ${mapSub === 'board' ? 'active' : ''}`} onClick={() => setMapSub('board')}>
-                <Map size={14} /> Карта
+                <Map size={14} /> {t(lang, 'subBoard')}
               </button>
               <button className={`seg-btn ${mapSub === 'region' ? 'active' : ''}`} onClick={() => setMapSub('region')}>
-                <SlidersHorizontal size={14} /> Регион
+                <SlidersHorizontal size={14} /> {t(lang, 'subRegion')}
               </button>
               <button className={`seg-btn ${mapSub === 'phases' ? 'active' : ''}`} onClick={() => setMapSub('phases')}>
-                <ListChecks size={14} /> Фазы
+                <ListChecks size={14} /> {t(lang, 'subPhases')}
               </button>
               <button className={`seg-btn ${mapSub === 'photo' ? 'active' : ''}`} onClick={() => setMapSub('photo')}>
-                <Camera size={14} /> Фото
+                <Camera size={14} /> {t(lang, 'subPhoto')}
               </button>
             </div>
 
@@ -319,7 +317,9 @@ export function App() {
           <>
             {!advisorAllowed && (
               <div className="badge warn" style={{ padding: 10, width: '100%' }}>
-                Сейчас ход {activeMeta.name} (не ваша нация). Вы всё равно можете просчитать возможную угрозу противника.
+                {lang === 'ru'
+                  ? `Сейчас ход ${nationName(lang, state.activeNation)}. Вы всё равно можете просчитать угрозу противника.`
+                  : `Currently ${nationName(lang, state.activeNation)}'s turn. You can still simulate their likely moves.`}
               </div>
             )}
             <StrategicAdvisor
@@ -342,31 +342,28 @@ export function App() {
             onImportJson={store.importStateJson}
             onRestoreKeyframe={store.restoreKeyframe}
             onOpenSetup={store.openSetup}
+            onChangeLanguage={(language) => store.updateConfig({ language })}
           />
         )}
       </main>
 
-      {/* 4-Tab Bottom Navigation */}
-      <nav className="bottom-nav" aria-label="Основная навигация">
+      <nav className="bottom-nav" aria-label="Main navigation">
         <div className="bottom-nav-inner">
-          <button
-            className={`nav-item ${tab === 'map_phases' ? 'active' : ''}`}
-            onClick={() => setTab('map_phases')}
-          >
+          <button className={`nav-item ${tab === 'map_phases' ? 'active' : ''}`} onClick={() => setTab('map_phases')}>
             <Map size={20} />
-            <span>Карта/Фазы</span>
+            <span>{t(lang, 'tabMapPhases')}</span>
           </button>
           <button className={`nav-item ${tab === 'combat' ? 'active' : ''}`} onClick={() => setTab('combat')}>
             <Crosshair size={20} />
-            <span>Бой</span>
+            <span>{t(lang, 'tabCombat')}</span>
           </button>
           <button className={`nav-item ${tab === 'advisor' ? 'active' : ''}`} onClick={() => setTab('advisor')}>
             <Medal size={20} />
-            <span>Советник</span>
+            <span>{t(lang, 'tabAdvisor')}</span>
           </button>
           <button className={`nav-item ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
             <History size={20} />
-            <span>История</span>
+            <span>{t(lang, 'tabHistory')}</span>
           </button>
         </div>
       </nav>

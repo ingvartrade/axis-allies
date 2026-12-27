@@ -122,6 +122,7 @@ export function createInitialGameState(rulesetId: RulesetId): GameState {
     phase: 'purchase_units',
     config: {
       started: false,
+      language: 'en',
       playerNation: 'ussr',
       assistAllies: true,
       guidedStepMode: true,

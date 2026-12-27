@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AlertTriangle, Crosshair, Map, Play, Square } from 'lucide-react';
 import { getUnitCatalog, NATION_META } from '../data/rulesets';
 import { runAdvisorSession } from '../engine/apiClient';
+import { t, unitName } from '../i18n';
 import { AdviceProgress, GameState, RecommendedAttack, UnitType } from '../types/game';
 
 interface Props {
@@ -32,6 +33,13 @@ export const StrategicAdvisor: React.FC<Props> = ({
   const stopSignalRef = useRef<{ stopped: boolean; rustJobId?: string }>({ stopped: false });
 
   const catalog = getUnitCatalog(state.rulesetId);
+  const lang = state.config?.language ?? 'en';
+  const presets = [
+    { label: t(lang, 'fast'), sec: 4 },
+    { label: t(lang, 'min1'), sec: 60 },
+    { label: t(lang, 'min3'), sec: 180 },
+    { label: t(lang, 'min5'), sec: 300 },
+  ];
 
   const startSearch = async () => {
     stopSignalRef.current = { stopped: false };
@@ -59,17 +67,16 @@ export const StrategicAdvisor: React.FC<Props> = ({
 
   return (
     <div className="col">
-      {/* Duration Toggle & Status (Stitch Cartographic Staff) */}
       <div className="col" style={{ gap: 8 }}>
         <div className="row-between">
-          <span className="card-title">Глубина расчёта ({NATION_META[state.activeNation].short})</span>
+          <span className="card-title">{t(lang, 'searchDepth')} ({NATION_META[state.activeNation].short})</span>
           <span className="muted mono" style={{ fontSize: 12 }}>
-            {preferRust ? 'Rust Rayon' : 'Local JS'} · {budgetSec}с
+            {preferRust ? 'Rust Rayon' : 'Local JS'} · {budgetSec}s
           </span>
         </div>
 
-        <div className="segmented cols-4" role="radiogroup" aria-label="Длительность расчёта">
-          {BUDGET_PRESETS.map((p) => (
+        <div className="segmented cols-4" role="radiogroup" aria-label="Search depth">
+          {presets.map((p) => (
             <button
               key={p.sec}
               role="radio"
@@ -85,15 +92,14 @@ export const StrategicAdvisor: React.FC<Props> = ({
 
         {!running ? (
           <button className="btn primary block" onClick={startSearch}>
-            <Play size={15} /> Запустить расчёт плана ({budgetSec}с)
+            <Play size={15} /> {t(lang, 'startAdvisor')} ({budgetSec}s)
           </button>
         ) : (
           <button className="btn danger block" onClick={stopEarly}>
-            <Square size={15} /> Остановить досрочно и вернуть лучший план
+            <Square size={15} /> {t(lang, 'stopEarly')}
           </button>
         )}
 
-        {/* Execution Status Bar */}
         {progress && (
           <div className="card subtle" style={{ padding: '10px 12px' }}>
             <div className="row-between" style={{ marginBottom: 6 }}>
@@ -110,13 +116,13 @@ export const StrategicAdvisor: React.FC<Props> = ({
                 <span style={{ fontSize: 12, fontWeight: 700 }}>
                   {progress.done
                     ? progress.stoppedEarly
-                      ? 'Остановлено досрочно · лучший план'
-                      : 'Готово'
-                    : 'Идёт поиск вариантов...'}
+                      ? t(lang, 'statusStopped')
+                      : t(lang, 'statusDone')
+                    : t(lang, 'statusRunning')}
                 </span>
               </div>
               <span className="mono muted" style={{ fontSize: 12 }}>
-                {progress.simulationsCompleted.toLocaleString()} прогонов
+                {progress.simulationsCompleted.toLocaleString()} {t(lang, 'trialsCount')}
               </span>
             </div>
             <div className="progress-track">
@@ -126,25 +132,23 @@ export const StrategicAdvisor: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Staff Recommendation Cards */}
       {topPlan && (
         <div className="col">
           <div className="row-between">
-            <span className="card-title">Рекомендации на ход ({topPlan.style})</span>
+            <span className="card-title">{t(lang, 'turnRecommendations')} ({topPlan.style})</span>
             <button className="btn sm" onClick={onShowOnMap}>
-              <Map size={13} /> Стрелки на карте
+              <Map size={13} /> {t(lang, 'showArrowsOnMap')}
             </button>
           </div>
 
-          {/* Card 1: Purchase */}
           <article className="card">
             <div className="card-header">
               <div>
-                <span className="card-title text-good">Purchase · Закупка</span>
+                <span className="card-title text-good">Purchase</span>
                 <h3 style={{ margin: '2px 0 0', fontSize: 16 }}>
                   {Object.entries(topPlan.recommendedPurchases)
-                    .map(([ut, cnt]) => `${cnt} ${catalog[ut as UnitType]?.label ?? ut}`)
-                    .join(' · ') || 'Копить IPC'}
+                    .map(([ut, cnt]) => `${cnt} ${unitName(lang, ut as UnitType)}`)
+                    .join(' · ') || 'Save IPC'}
                 </h3>
               </div>
               <span className="mono" style={{ fontWeight: 700 }}>{topPlan.purchaseCost} IPC</span>
@@ -152,11 +156,10 @@ export const StrategicAdvisor: React.FC<Props> = ({
             <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>{topPlan.rationale.join(' ')}</p>
             <div className="row-between divider">
               <span className="mono" style={{ fontSize: 12 }}>Score: {topPlan.score.toFixed(1)}</span>
-              <span className="badge good">Надёжно</span>
+              <span className="badge good">{t(lang, 'reliable')}</span>
             </div>
           </article>
 
-          {/* Card 2+: Recommended Attacks */}
           {topPlan.attacks.map((atk, idx) => {
             const pct = Math.round(atk.winProb * 100);
             const riskCls = pct >= 75 ? 'good' : pct >= 55 ? 'warn' : 'danger';
@@ -166,7 +169,7 @@ export const StrategicAdvisor: React.FC<Props> = ({
               <article className="card emphasized" key={idx}>
                 <div className="card-header">
                   <div>
-                    <span className="card-title text-danger">Combat Move · Атака</span>
+                    <span className="card-title text-danger">Combat Move</span>
                     <h3 style={{ margin: '2px 0 0', fontSize: 16 }}>
                       {fromName} → {toName}
                     </h3>
@@ -181,14 +184,14 @@ export const StrategicAdvisor: React.FC<Props> = ({
                 </p>
                 <div className="row-between divider">
                   <span className={`badge ${riskCls}`}>
-                    {pct >= 75 ? 'Низкий риск' : pct >= 55 ? 'Средний риск' : 'Высокий риск'}
+                    {pct >= 75 ? t(lang, 'lowRisk') : pct >= 55 ? t(lang, 'medRisk') : t(lang, 'highRisk')}
                   </span>
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn sm" onClick={onShowOnMap}>
-                      <Map size={13} /> На карте
+                      <Map size={13} /> {t(lang, 'onMap')}
                     </button>
                     <button className="btn sm" onClick={() => onInspectCombat(atk.targetZone)}>
-                      <Crosshair size={13} /> В бой
+                      <Crosshair size={13} /> {t(lang, 'inCombat')}
                     </button>
                   </div>
                 </div>
@@ -196,9 +199,8 @@ export const StrategicAdvisor: React.FC<Props> = ({
             );
           })}
 
-          {/* Non-Combat & Risks */}
           <article className="card">
-            <span className="card-title text-good">Non-Combat · Переброска и риски</span>
+            <span className="card-title text-good">{t(lang, 'nonCombatRisks')}</span>
             <ul style={{ margin: '6px 0 8px', paddingLeft: 18, fontSize: 13 }}>
               {topPlan.nonCombatSummary.map((s, i) => (
                 <li key={i}>{s}</li>

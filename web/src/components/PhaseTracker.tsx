@@ -17,6 +17,7 @@ import {
   getSuggestedNonCombatMoves,
   getSuggestedPurchase,
 } from '../engine/phaseHelper';
+import { nationName, t, unitName } from '../i18n';
 import { GameState, NationId, Phase, UnitMap, UnitType } from '../types/game';
 import { UnitIcon } from './UnitIcon';
 
@@ -43,6 +44,7 @@ export const PhaseTracker: React.FC<Props> = ({
   onOpenCombatCalc,
 }) => {
   const catalog = useMemo(() => getUnitCatalog(state.rulesetId), [state.rulesetId]);
+  const lang = state.config?.language ?? 'en';
   const nation = state.nations[state.activeNation];
   const zones = Object.values(state.zones);
   const myZonesWithUnits = zones.filter((z) =>
@@ -117,7 +119,7 @@ export const PhaseTracker: React.FC<Props> = ({
         .filter(([, c]) => (c ?? 0) > 0)
         .map(([ut, cnt]) => (
           <span key={ut} className="badge mono">
-            <UnitIcon type={ut as UnitType} size={14} /> {cnt}× {catalog[ut as UnitType]?.label ?? ut}
+            <UnitIcon type={ut as UnitType} size={14} /> {cnt}× {unitName(lang, ut as UnitType)}
           </span>
         ))}
     </div>
@@ -133,7 +135,7 @@ export const PhaseTracker: React.FC<Props> = ({
             <div className="card-header">
               <div>
                 <span className="card-title text-good">
-                  <Sparkles size={13} style={{ verticalAlign: -2 }} /> Рекомендация штаба на {nation.ipcTreasury} IPC
+                  <Sparkles size={13} style={{ verticalAlign: -2 }} /> {t(lang, 'staffRecPurchase')} {nation.ipcTreasury} IPC
                 </span>
                 <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>{suggestedPurchase.style}</div>
               </div>
@@ -146,14 +148,14 @@ export const PhaseTracker: React.FC<Props> = ({
               disabled={suggestedPurchase.cost === 0}
               onClick={() => setBuyDraft(suggestedPurchase.units)}
             >
-              Заполнить корзину по рекомендации
+              {t(lang, 'fillFromRec')}
             </button>
           </div>
 
           <div className="card">
             <div className="card-header">
               <h3 className="card-title">
-                <ShoppingCart size={14} style={{ verticalAlign: -2 }} /> Закупка ({NATION_META[state.activeNation].name})
+                <ShoppingCart size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'purchaseTitle')} ({nationName(lang, state.activeNation)})
               </h3>
               <span className={`badge mono ${draftCost > nation.ipcTreasury ? 'danger' : 'good'}`}>
                 {draftCost} / {nation.ipcTreasury} IPC
@@ -169,7 +171,7 @@ export const PhaseTracker: React.FC<Props> = ({
                     <div className="row" style={{ minWidth: 0 }}>
                       <UnitIcon type={ut} size={22} color="var(--primary)" />
                       <div className="unit-label">
-                        <span className="unit-name">{st.label}</span>
+                        <span className="unit-name">{unitName(lang, ut)}</span>
                         <span className="unit-sub">{st.cost} IPC · A:{st.attack} D:{st.defense} M:{st.movement}</span>
                       </div>
                     </div>
@@ -193,7 +195,7 @@ export const PhaseTracker: React.FC<Props> = ({
                 setBuyDraft({});
               }}
             >
-              Зафиксировать закупку (−{draftCost} IPC)
+              {t(lang, 'commitPurchase')} (−{draftCost} IPC)
             </button>
           </div>
         </div>
@@ -205,13 +207,11 @@ export const PhaseTracker: React.FC<Props> = ({
           <div className="card emphasized">
             <div className="card-header">
               <h3 className="card-title text-danger">
-                <Sparkles size={13} style={{ verticalAlign: -2 }} /> Предлагаемые атаки ({NATION_META[state.activeNation].short})
+                <Sparkles size={13} style={{ verticalAlign: -2 }} /> {t(lang, 'suggestedAttacks')} ({NATION_META[state.activeNation].short})
               </h3>
             </div>
             {suggestedAttacks.length === 0 ? (
-              <div className="muted" style={{ fontSize: 13 }}>
-                Выгодных смежных атак не найдено — выберите сектор на карте выше вручную или переходите к следующему шагу.
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>{t(lang, 'noSuggestedAttacks')}</div>
             ) : (
               <div className="col" style={{ gap: 8 }}>
                 {suggestedAttacks.map((atk, idx) => (
@@ -233,13 +233,13 @@ export const PhaseTracker: React.FC<Props> = ({
                           onMoveUnits(atk.fromZoneId, atk.toZoneId, state.activeNation, atk.units, 'combat_move')
                         }
                       >
-                        <MoveRight size={13} /> Применить атаку
+                        <MoveRight size={13} /> {t(lang, 'applyAttack')}
                       </button>
                       <button
                         className="btn sm"
                         onClick={() => onOpenCombatCalc(atk.toZoneId, atk.units, atk.defenders)}
                       >
-                        <Crosshair size={13} /> Настроить в бою
+                        <Crosshair size={13} /> {t(lang, 'tuneInCombat')}
                       </button>
                     </div>
                   </div>
@@ -257,7 +257,7 @@ export const PhaseTracker: React.FC<Props> = ({
             <div className="card-header">
               <h3 className="card-title text-danger">
                 <Swords size={14} style={{ verticalAlign: -2 }} />{' '}
-                {activeBattles.length > 0 ? `Активные бои (${activeBattles.length})` : 'Кого атаковать в этом ходу'}
+                {activeBattles.length > 0 ? `${t(lang, 'activeBattles')} (${activeBattles.length})` : t(lang, 'whoToAttack')}
               </h3>
             </div>
 
@@ -311,7 +311,7 @@ export const PhaseTracker: React.FC<Props> = ({
                       className="btn sm primary block"
                       onClick={() => onOpenCombatCalc(atk.toZoneId, atk.units, atk.defenders)}
                     >
-                      <Crosshair size={13} /> Открыть в расчёте боя (можно изменить)
+                      <Crosshair size={13} /> {t(lang, 'openInCalc')}
                     </button>
                   </div>
                 ))}
@@ -324,7 +324,7 @@ export const PhaseTracker: React.FC<Props> = ({
           {/* Manual combat outcome recorder */}
           <div className="card">
             <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>
-              Ручная фиксация итога боя
+              {t(lang, 'manualCombatOutcome')}
             </span>
             <select
               className="select"
@@ -340,10 +340,10 @@ export const PhaseTracker: React.FC<Props> = ({
             </select>
             <div className="grid-2" style={{ marginBottom: 8 }}>
               <button className={`btn sm ${attackerWon ? 'primary' : ''}`} onClick={() => setAttackerWon(true)}>
-                Захват ({NATION_META[state.activeNation].short})
+                {t(lang, 'capturedBy')} ({NATION_META[state.activeNation].short})
               </button>
               <button className={`btn sm ${!attackerWon ? 'danger' : ''}`} onClick={() => setAttackerWon(false)}>
-                Оборона устояла
+                {t(lang, 'defenseHeld')}
               </button>
             </div>
             <button
@@ -354,7 +354,7 @@ export const PhaseTracker: React.FC<Props> = ({
                 onApplyCombat(combatZone, state.activeNation, attackerWon ? currentAtk : {}, {}, attackerWon);
               }}
             >
-              Записать исход боя
+              {t(lang, 'saveCombatResult')}
             </button>
           </div>
         </div>
@@ -366,13 +366,11 @@ export const PhaseTracker: React.FC<Props> = ({
           <div className="card emphasized">
             <div className="card-header">
               <h3 className="card-title text-good">
-                <Sparkles size={13} style={{ verticalAlign: -2 }} /> Рекомендуемые переброски (Non-Combat)
+                <Sparkles size={13} style={{ verticalAlign: -2 }} /> {t(lang, 'suggestedNonCombat')}
               </h3>
             </div>
             {suggestedNonCombat.length === 0 ? (
-              <div className="muted" style={{ fontSize: 13 }}>
-                Свободных тыловых резервов не найдено — при необходимости перебросьте войска прямо на карте выше (тап Откуда → Куда).
-              </div>
+              <div className="muted" style={{ fontSize: 13 }}>{t(lang, 'noSuggestedNonCombat')}</div>
             ) : (
               <div className="col" style={{ gap: 8 }}>
                 {suggestedNonCombat.map((m, idx) => (
@@ -388,7 +386,7 @@ export const PhaseTracker: React.FC<Props> = ({
                         onMoveUnits(m.fromZoneId, m.toZoneId, state.activeNation, m.units, 'non_combat_move')
                       }
                     >
-                      <MoveRight size={13} /> Выполнить переброску
+                      <MoveRight size={13} /> {t(lang, 'executeMove')}
                     </button>
                   </div>
                 ))}
@@ -404,16 +402,14 @@ export const PhaseTracker: React.FC<Props> = ({
           <div className="card emphasized">
             <div className="card-header">
               <h3 className="card-title text-good">
-                <CheckCircle2 size={14} style={{ verticalAlign: -2 }} /> Мобилизация новых войск
+                <CheckCircle2 size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'mobilizeTitle')}
               </h3>
-              <span className="badge mono">Казна: {nation.ipcTreasury} IPC</span>
+              <span className="badge mono">{t(lang, 'balance')}: {nation.ipcTreasury} IPC</span>
             </div>
 
             {Object.keys(nation.mobilizationQueue).length === 0 ? (
               <div className="col" style={{ gap: 8 }}>
-                <div className="muted" style={{ fontSize: 13 }}>
-                  Очередь мобилизации пуста. У вас на балансе <strong>{nation.ipcTreasury} IPC</strong> — штаб предлагает:
-                </div>
+                <div className="muted" style={{ fontSize: 13 }}>{t(lang, 'queueEmptyHint')}</div>
                 {suggestedPurchase.cost > 0 && (
                   <div className="stat-box">
                     <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
@@ -422,14 +418,14 @@ export const PhaseTracker: React.FC<Props> = ({
                     <div style={{ marginBottom: 6 }}>{renderUnitPills(suggestedPurchase.units)}</div>
                     {recommendedFactory && (
                       <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
-                        Куда ставить: {recommendedFactory.reason}
+                        {recommendedFactory.reason}
                       </div>
                     )}
                     <button
                       className="btn sm primary block"
                       onClick={() => onPurchase(suggestedPurchase.units)}
                     >
-                      Закупить на {suggestedPurchase.cost} IPC (в очередь мобилизации)
+                      {t(lang, 'buyToQueue')} ({suggestedPurchase.cost} IPC)
                     </button>
                   </div>
                 )}
@@ -439,11 +435,11 @@ export const PhaseTracker: React.FC<Props> = ({
                 <div>{renderUnitPills(nation.mobilizationQueue)}</div>
                 {recommendedFactory && (
                   <div className="badge good" style={{ padding: 8, whiteSpace: 'normal' }}>
-                    Рекомендация штаба: {recommendedFactory.reason}
+                    {recommendedFactory.reason}
                   </div>
                 )}
                 <label className="col" style={{ gap: 4 }}>
-                  <span className="muted" style={{ fontSize: 12 }}>Завод (Industrial Complex)</span>
+                  <span className="muted" style={{ fontSize: 12 }}>{t(lang, 'factorySelect')}</span>
                   <select
                     className="select"
                     value={mobilizeZone || recommendedFactory?.zoneId || icZones[0]?.id || ''}
@@ -451,7 +447,7 @@ export const PhaseTracker: React.FC<Props> = ({
                   >
                     {icZones.map((z) => (
                       <option key={z.id} value={z.id}>
-                        {z.name} (лимит {z.ipc} юн.)
+                        {z.name} (cap {z.ipc})
                       </option>
                     ))}
                   </select>
@@ -461,7 +457,7 @@ export const PhaseTracker: React.FC<Props> = ({
                   disabled={icZones.length === 0}
                   onClick={() => onMobilize(mobilizeZone || recommendedFactory?.zoneId || icZones[0]?.id || '')}
                 >
-                  Выставить войска на выбранный завод
+                  {t(lang, 'placeUnits')}
                 </button>
               </div>
             )}
@@ -473,44 +469,44 @@ export const PhaseTracker: React.FC<Props> = ({
       {state.phase === 'collect_income' && (
         <div className="card emphasized">
           <div className="card-header">
-            <h3 className="card-title text-good">
-              <Coins size={14} style={{ verticalAlign: -2 }} /> Сбор дохода ({NATION_META[state.activeNation].name})
-            </h3>
-            <span className="badge mono">{ownedLand.length} терр.</span>
-          </div>
-
-          <div className="grid-2" style={{ marginBottom: 10 }}>
-            <div className="stat-box">
-              <div className="stat-val text-good">+{territoryIncome} IPC</div>
-              <div className="stat-lbl">Доход ваших территорий</div>
+              <h3 className="card-title text-good">
+                <Coins size={14} style={{ verticalAlign: -2 }} /> {t(lang, 'collectIncomeTitle')} ({nationName(lang, state.activeNation)})
+              </h3>
+              <span className="badge mono">{ownedLand.length} terr.</span>
             </div>
-            <div className="stat-box">
-              <div className="stat-val">{nation.ipcTreasury + territoryIncome + bonusIpc} IPC</div>
-              <div className="stat-lbl">Баланс на след. раунд</div>
+
+            <div className="grid-2" style={{ marginBottom: 10 }}>
+              <div className="stat-box">
+                <div className="stat-val text-good">+{territoryIncome} IPC</div>
+                <div className="stat-lbl">{t(lang, 'territoryIncome')}</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-val">{nation.ipcTreasury + territoryIncome + bonusIpc} IPC</div>
+                <div className="stat-lbl">{t(lang, 'nextRoundBalance')}</div>
+              </div>
             </div>
-          </div>
 
-          <label className="col" style={{ gap: 4, marginBottom: 10 }}>
-            <span className="muted" style={{ fontSize: 12 }}>Бонус National Objectives (если есть)</span>
-            <input
-              type="number"
-              min={0}
-              max={30}
-              className="input"
-              value={bonusIpc}
-              onChange={(e) => setBonusIpc(Math.max(0, Number(e.target.value) || 0))}
-            />
-          </label>
+            <label className="col" style={{ gap: 4, marginBottom: 10 }}>
+              <span className="muted" style={{ fontSize: 12 }}>{t(lang, 'nationalBonus')}</span>
+              <input
+                type="number"
+                min={0}
+                max={30}
+                className="input"
+                value={bonusIpc}
+                onChange={(e) => setBonusIpc(Math.max(0, Number(e.target.value) || 0))}
+              />
+            </label>
 
-          <button
-            className="btn primary block"
-            onClick={() => {
-              onCollectIncome(bonusIpc);
-              setBonusIpc(0);
-            }}
-          >
-            Собрать +{territoryIncome + bonusIpc} IPC и завершить ход <ArrowRight size={15} />
-          </button>
+            <button
+              className="btn primary block"
+              onClick={() => {
+                onCollectIncome(bonusIpc);
+                setBonusIpc(0);
+              }}
+            >
+              {t(lang, 'collectAndEnd')} (+{territoryIncome + bonusIpc} IPC) <ArrowRight size={15} />
+            </button>
         </div>
       )}
 
