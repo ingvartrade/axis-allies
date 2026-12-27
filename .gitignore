@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+web/node_modules/
+
+# Build outputs
+web/dist/
+engine/target/
+
+# Python / Colab temp checkpoints
+__pycache__/
+*.pyc
+colab_worker/_smoke_*
+colab_worker/ckpt.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.local
